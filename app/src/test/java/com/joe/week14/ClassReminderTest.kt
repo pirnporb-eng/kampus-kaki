@@ -19,6 +19,7 @@ import java.time.LocalTime
 class ClassReminderTest {
     private val mondayClass = ClassSession(1, "MAT102", DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(11, 0), "BK3")
     private val data = AppData(
+        reminders = noCheckIns,
         semester = Semester(LocalDate.of(2027, 1, 4), breakAfterWeek = 7, breakWeeks = 1),
         classes = listOf(mondayClass),
     )

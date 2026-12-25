@@ -12,16 +12,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -46,22 +47,22 @@ fun TimetableScreen(
     onEdit: (ClassSession) -> Unit,
 ) {
     val classes = data.classes
+    val listState = rememberLazyListState()
+    val isAtTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 } }
+
     Scaffold(
         topBar = { TopAppBar(title = { Text("Timetable", fontWeight = FontWeight.Bold) }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onAdd,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Add class") },
-            )
+            AddButton("Add class", isExpanded = isAtTop, onAdd)
         },
     ) { padding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
         ) {
             if (classes.isEmpty()) {
-                item { Text("No classes yet. Add each class once and it repeats every week.", style = MaterialTheme.typography.bodyLarge) }
+                item { EmptyMessage("No classes yet. Add each class once and it repeats every week.") }
             }
             for (day in DayOfWeek.entries) {
                 val classesThatDay = classes.filter { it.day == day }.sortedBy { it.startsAt }
@@ -94,12 +95,16 @@ private fun ClassRow(session: ClassSession, style: SubjectStyle?, onClick: () ->
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.width(80.dp)) {
-            Text(timeText(session.startsAt))
-            Text(timeText(session.endsAt), color = quiet)
+        val isLarge = isLargeText()
+        if (!isLarge) {
+            Column(Modifier.width(80.dp)) {
+                Text(timeText(session.startsAt))
+                Text(timeText(session.endsAt), color = quiet)
+            }
         }
         SubjectBadge(style)
         Column(Modifier.weight(1f)) {
+            if (isLarge) Text("${timeText(session.startsAt)} to ${timeText(session.endsAt)}")
             Text(session.course, style = MaterialTheme.typography.titleMedium)
             if (session.room.isNotBlank()) Text(session.room, color = quiet)
         }

@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +38,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.joe.week14.data.Deadline
@@ -68,10 +72,7 @@ fun MarksScreen(
         ) {
             if (subjects.isEmpty()) {
                 item {
-                    Text(
-                        "No subjects yet. Add a deadline or a class with its course, and the course shows up here.",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+                    EmptyMessage("No subjects yet. Add a deadline or a class with its course, and the course shows up here.")
                 }
             }
             items(subjects, key = { it.course }) { subject ->
@@ -89,6 +90,7 @@ private fun SubjectCard(
     onEdit: (Deadline) -> Unit,
     onSetGoal: (DeadlineType) -> Unit,
 ) {
+    val isLarge = isLargeText()
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
@@ -100,17 +102,20 @@ private fun SubjectCard(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.pressable("Change colour and icon", onChangeStyle)) { SubjectBadge(style, size = 48.dp) }
+            Box(
+                Modifier
+                    .pressable("Change colour and icon", onChangeStyle)
+                    .semantics { contentDescription = "Icon of ${subject.course}" }
+            ) { SubjectBadge(style, size = 48.dp) }
             Text(
                 subject.course,
                 modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
+                style = if (isLarge) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
-            if (subject.plan != null) {
-                TextButton(onClick = { onSetGoal(subject.plan.finalType) }) { Text("Change goal") }
-            }
+            if (subject.plan != null && !isLarge) GoalButton(subject.plan, onSetGoal)
         }
+        if (subject.plan != null && isLarge) GoalButton(subject.plan, onSetGoal)
         Text(marksSoFarText(subject), style = MaterialTheme.typography.titleMedium)
         MarksBar(subject, colorOf(style))
 
@@ -130,6 +135,11 @@ private fun SubjectCard(
             WorkRow(work) { onEdit(work) }
         }
     }
+}
+
+@Composable
+private fun GoalButton(plan: SubjectPlan, onSetGoal: (DeadlineType) -> Unit) {
+    TextButton(onClick = { onSetGoal(plan.finalType) }) { Text("Change goal") }
 }
 
 /** For example "42.5 out of 50 so far (85%, A)". */
@@ -167,10 +177,11 @@ private fun MarksBar(subject: SubjectMarks, barColor: Color) {
 }
 
 /** Asks how the subject ends. Shown until the student answers. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FinalQuestion(onAnswer: (DeadlineType) -> Unit) {
     Text("Does it end with a final exam or a final assessment?", Modifier.padding(top = 8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { onAnswer(DeadlineType.FINAL_PAPER) }) { Text("Final exam") }
         OutlinedButton(onClick = { onAnswer(DeadlineType.FINAL_ASSESSMENT) }) { Text("Final assessment") }
     }

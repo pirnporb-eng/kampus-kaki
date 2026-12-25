@@ -20,15 +20,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -48,7 +45,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -78,6 +77,7 @@ fun HomeScreen(
     semester: Semester,
     now: LocalDateTime,
     notificationsAllowed: Boolean,
+    onNameChange: (String) -> Unit,
     onAdd: () -> Unit,
     onEdit: (Deadline) -> Unit,
     onToggleDone: (Deadline) -> Unit,
@@ -115,11 +115,7 @@ fun HomeScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0), // the coloured header goes up behind the status bar
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onAdd,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Add deadline") },
-            )
+            AddButton("Add deadline", isExpanded = isHeaderVisible, onAdd)
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -130,6 +126,8 @@ fun HomeScreen(
             ) {
                 item {
                     WeekHeader(
+                        userName = data.userName,
+                        onNameChange = onNameChange,
                         semester = semester,
                         deadlines = data.deadlines,
                         now = now,
@@ -162,8 +160,10 @@ fun HomeScreen(
                     item {
                         Text(
                             "Nothing here yet. Add your first assignment, quiz, lab report or final exam.",
-                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp),
                             style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
@@ -194,7 +194,7 @@ fun HomeScreen(
 private fun StatusBarIcons(areWhite: Boolean) {
     val view = LocalView.current
     val isDark = isSystemInDarkTheme()
-    DisposableEffect(areWhite) {
+    DisposableEffect(areWhite, isDark) {
         val window = (view.context as Activity).window
         val bars = WindowCompat.getInsetsController(window, view)
         bars.isAppearanceLightStatusBars = !areWhite
@@ -255,6 +255,17 @@ private fun DeadlineRow(
     val weekText = if (position is SemesterPosition.Teaching) "W${position.week}, " else ""
     val isOverdue = !deadline.isDone && deadline.dueAt <= now && !deadline.type.isExam
 
+    val isCountdownBelow = isLargeText() || deadline.title.length > 20 // a long title needs the whole line
+    val countdown = @Composable {
+        if (!deadline.isDone) {
+            Text(
+                countdownText(now, deadline.dueAt, deadline.type.isExam),
+                fontWeight = FontWeight.Bold,
+                color = if (isOverdue) colors.error else colors.primary,
+            )
+        }
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -271,15 +282,12 @@ private fun DeadlineRow(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                     textDecoration = if (deadline.isDone) TextDecoration.LineThrough else null,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                if (!deadline.isDone) {
-                    Text(
-                        countdownText(now, deadline.dueAt, deadline.type.isExam),
-                        fontWeight = FontWeight.Bold,
-                        color = if (isOverdue) colors.error else colors.primary,
-                    )
-                }
+                if (!isCountdownBelow) countdown()
             }
+            if (isCountdownBelow) countdown()
             Text(
                 listOf(deadline.type.label, deadline.course, weightText(deadline)).filter { it.isNotBlank() }.joinToString(", "),
                 style = MaterialTheme.typography.bodyMedium,

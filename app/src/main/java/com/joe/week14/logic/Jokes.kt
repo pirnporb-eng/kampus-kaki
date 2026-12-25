@@ -45,6 +45,13 @@ private val weeklyJokes = listOf(
     "Do it before you forget. You will forget.",
 )
 
+private val checkInJokes = listOf(
+    "Drink water also ya.",
+    "Kaki is watching. Nicely.",
+    "One small task now, big nap later.",
+    "Have you eaten? Priorities.",
+)
+
 /** Changes from hour to hour, so the same task doesn't get the same joke every time. */
 private fun pick(jokes: List<String>, now: LocalDateTime, extra: Int = 0): String =
     jokes[(now.dayOfYear + now.hour + extra) % jokes.size]
@@ -64,3 +71,4 @@ fun deadlineJoke(deadline: Deadline, now: LocalDateTime): String {
 fun classJoke(now: LocalDateTime): String = pick(classJokes, now, extra = now.minute)
 fun busJoke(now: LocalDateTime): String = pick(busJokes, now, extra = now.minute)
 fun weeklyJoke(now: LocalDateTime): String = pick(weeklyJokes, now)
+fun checkInJoke(now: LocalDateTime): String = pick(checkInJokes, now)

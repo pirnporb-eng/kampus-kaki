@@ -32,9 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.joe.week14.data.Deadline
 import com.joe.week14.data.DeadlineType
+import com.joe.week14.data.SubjectStyle
 import com.joe.week14.data.hasMarks
 import com.joe.week14.logic.marksProblem
 import com.joe.week14.logic.numberText
+import com.joe.week14.logic.subjectKey
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -45,7 +47,8 @@ fun EditScreen(
     existing: Deadline?,
     today: LocalDate,
     courses: List<String>, // courses typed before, offered as quick choices
-    onSave: (Deadline) -> Unit,
+    styleOf: (course: String) -> SubjectStyle?,
+    onSave: (Deadline, SubjectStyle?) -> Unit,
     onDelete: (Int) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -61,6 +64,11 @@ fun EditScreen(
     var marksTotal by rememberSaveable { mutableStateOf(numberText(existing?.marksTotal)) }
     val marksProblem = if (type.hasMarks) marksProblem(weight, marksGot, marksTotal) else null
     var isAskingToDelete by rememberSaveable { mutableStateOf(false) }
+
+    // The colour and icon picked here. They go back to "nothing picked" when another course is typed
+    var pickedColor by rememberSaveable(subjectKey(course)) { mutableStateOf<Int?>(null) }
+    var pickedIcon by rememberSaveable(subjectKey(course)) { mutableStateOf<Int?>(null) }
+    val style = styleOf(course)?.let { it.copy(color = pickedColor ?: it.color, icon = pickedIcon ?: it.icon) }
 
     Scaffold(
         topBar = {
@@ -99,6 +107,7 @@ fun EditScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             SuggestField("Course (optional)", course, courses, { course = it })
+            StylePicker(style) { pickedColor = it.color; pickedIcon = it.icon }
             DateButton("Date", date, { date = it })
             TimeButton("Time", time, { time = it })
             OutlinedTextField(
@@ -136,7 +145,8 @@ fun EditScreen(
                             weight = if (type.hasMarks) weight.toDoubleOrNull() else null,
                             marksGot = if (type.hasMarks) marksGot.toDoubleOrNull() else null,
                             marksTotal = if (type.hasMarks) marksTotal.toDoubleOrNull() else null,
-                        )
+                        ),
+                        style,
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),

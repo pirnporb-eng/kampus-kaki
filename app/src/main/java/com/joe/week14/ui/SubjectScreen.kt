@@ -67,7 +67,7 @@ fun SubjectScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("$course goal") },
+                title = { OneLineTitle("$course goal") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")

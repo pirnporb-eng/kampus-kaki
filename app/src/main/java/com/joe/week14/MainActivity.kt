@@ -2,6 +2,7 @@ package com.joe.week14
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -9,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import com.joe.week14.reminders.FixPage
 import com.joe.week14.ui.Week14App
 import com.joe.week14.ui.Week14Theme
 
@@ -23,11 +25,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            Week14Theme(viewModel.data.look) {
+            Week14Theme(viewModel.data.look, viewModel.background) {
                 Week14App(
                     viewModel = viewModel,
                     onAskForNotifications = { askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
                     onOpenNotificationSettings = ::openNotificationSettings,
+                    onSignIn = { viewModel.signIn(this) },
+                    onFixPhone = ::openFixPage,
                 )
             }
         }
@@ -35,7 +39,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        viewModel.refresh()
+        viewModel.onAppOpened()
+    }
+
+    private fun openFixPage(page: FixPage) = when (page) {
+        FixPage.NOTIFICATIONS -> openNotificationSettings()
+        // The app's own page in the phone's settings, which has a Battery part
+        FixPage.BATTERY -> startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        )
+        FixPage.SOUND -> startActivity(Intent(Settings.ACTION_SOUND_SETTINGS))
     }
 
     private fun openNotificationSettings() {

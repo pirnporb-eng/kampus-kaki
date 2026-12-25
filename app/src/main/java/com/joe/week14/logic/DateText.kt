@@ -64,3 +64,10 @@ fun dueSentence(now: LocalDateTime, dueAt: LocalDateTime, isExam: Boolean): Stri
         else -> "$start in $days days: ${dateText(dueAt.toLocalDate())}, $time"
     }
 }
+
+/** How late a reminder was, such as "Last reminder: Tue 22 Dec, 7:00 AM, on time". */
+fun ringText(planned: LocalDateTime, rang: LocalDateTime): String {
+    val minutesLate = Duration.between(planned, rang).toMinutes()
+    val late = if (minutesLate < 2) "on time" else "${countText(minutesLate, "minute")} late"
+    return "Last reminder: ${dateText(planned.toLocalDate())}, ${timeText(planned.toLocalTime())}, $late"
+}

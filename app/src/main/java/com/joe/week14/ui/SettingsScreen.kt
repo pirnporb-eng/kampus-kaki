@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -23,22 +24,36 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.joe.week14.data.AppData
 import com.joe.week14.data.AppLook
+import com.joe.week14.data.Background
 import com.joe.week14.data.BusLeadTime
+import com.joe.week14.data.CheckIn
 import com.joe.week14.data.ClassLeadTime
 import com.joe.week14.data.LeadTime
 import com.joe.week14.data.ReminderSettings
 import com.joe.week14.data.Semester
+import com.joe.week14.reminders.REAL_TEST_SECONDS
+import kotlinx.coroutines.delay
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -48,10 +63,16 @@ import java.util.Locale
 fun SettingsScreen(
     data: AppData,
     semester: Semester,
+    onNameChange: (String) -> Unit,
     onSemesterChange: (Semester) -> Unit,
     onRemindersChange: (ReminderSettings) -> Unit,
     onLookChange: (AppLook) -> Unit,
+    background: Background,
+    onBackgroundChange: (Background) -> Unit,
     onTestNotification: () -> Unit,
+    onRealTest: () -> Unit,
+    syncGroup: @Composable () -> Unit,
+    phoneCheckGroup: @Composable () -> Unit,
     onBack: () -> Unit,
 ) {
     val reminders = data.reminders
@@ -72,10 +93,15 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding() // makes room for the keyboard
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(32.dp),
         ) {
+            SettingsGroup("Your name") { NameRow(data.userName, onNameChange) }
+
+            SettingsGroup("Online sync") { syncGroup() }
+
             SettingsGroup("Semester") {
                 SemesterForm(semester, onSemesterChange)
             }
@@ -116,6 +142,14 @@ fun SettingsScreen(
                 )
             }
 
+            SettingsGroup("Daily check-ins") {
+                Text(
+                    "A short summary of your classes and what is due next.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                CheckInRows(reminders.checkIns) { onRemindersChange(reminders.copy(checkIns = it)) }
+            }
+
             SettingsGroup("Style of reminders") {
                 CheckRow("Add a joke at the end", reminders.isFunny) {
                     onRemindersChange(reminders.copy(isFunny = !reminders.isFunny))
@@ -136,7 +170,18 @@ fun SettingsScreen(
             }
 
             SettingsGroup("Look") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Background")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (choice in Background.entries) {
+                        FilterChip(
+                            selected = background == choice,
+                            onClick = { onBackgroundChange(choice) },
+                            label = { Text(choice.label) },
+                        )
+                    }
+                }
+                Text("Colour")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (look in AppLook.entries) {
                         FilterChip(
                             selected = data.look == look,
@@ -147,8 +192,10 @@ fun SettingsScreen(
                 }
             }
 
-            OutlinedButton(onClick = onTestNotification, modifier = Modifier.fillMaxWidth()) {
-                Text("Send a test notification")
+            SettingsGroup("Will reminders ring?") { phoneCheckGroup() }
+
+            SettingsGroup("Test notifications") {
+                TestButtons(onTestNotification, onRealTest)
             }
         }
     }
@@ -182,5 +229,64 @@ private fun CheckRow(label: String, checked: Boolean, onToggle: () -> Unit) {
     ) {
         Checkbox(checked = checked, onCheckedChange = null)
         Text(label)
+    }
+}
+
+/** A simple test that shows at once, and a real one that uses the student's own reminders. */
+@Composable
+private fun TestButtons(onTestNotification: () -> Unit, onRealTest: () -> Unit) {
+    var isComing by remember { mutableStateOf(false) }
+    if (isComing) {
+        LaunchedEffect(Unit) {
+            delay(REAL_TEST_SECONDS * 1000L)
+            isComing = false
+        }
+    }
+
+    OutlinedButton(onClick = onTestNotification, modifier = Modifier.fillMaxWidth()) {
+        Text("Simple test now")
+    }
+    OutlinedButton(
+        onClick = { onRealTest(); isComing = true },
+        enabled = !isComing,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(if (isComing) "Coming. Lock your phone now!" else "Real reminder in $REAL_TEST_SECONDS seconds")
+    }
+    Text(
+        "The real test sends your own next deadline, class and bus reminder and check-in, with the same words as on the " +
+            "real day. Your normal reminders will still come.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun NameRow(userName: String, onNameChange: (String) -> Unit) {
+    var isEditing by rememberSaveable { mutableStateOf(false) }
+    if (isEditing) NameDialog(userName, onSave = onNameChange, onClose = { isEditing = false })
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(userName.ifBlank { "No name yet" }, Modifier.weight(1f))
+        TextButton(onClick = { isEditing = true }) { Text("Change") }
+    }
+}
+
+/** Each check-in has a time and a switch. */
+@Composable
+private fun CheckInRows(checkIns: List<CheckIn>, onChange: (List<CheckIn>) -> Unit) {
+    checkIns.forEachIndexed { index, checkIn ->
+        fun save(changed: CheckIn) = onChange(checkIns.toMutableList().also { it[index] = changed })
+        val name = "Check-in ${index + 1}"
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TimeButton(name, checkIn.time, { save(checkIn.copy(time = it)) }, Modifier.weight(1f))
+            Switch(
+                checked = checkIn.isOn,
+                onCheckedChange = { save(checkIn.copy(isOn = it)) },
+                modifier = Modifier.semantics { contentDescription = name },
+            )
+        }
     }
 }

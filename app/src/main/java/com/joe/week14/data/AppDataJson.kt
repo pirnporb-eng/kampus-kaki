@@ -12,6 +12,7 @@ import java.time.LocalTime
 
 fun appDataToJson(data: AppData): String {
     val json = JSONObject()
+    json.put("userName", data.userName)
 
     if (data.semester != null) {
         json.put(
@@ -92,6 +93,11 @@ fun appDataToJson(data: AppData): String {
     }
     json.put("buses", buses)
     json.put("busLeadTimes", JSONArray(data.reminders.busLeadTimes.map { it.name }))
+    val checkIns = JSONArray()
+    for (checkIn in data.reminders.checkIns) {
+        checkIns.put(JSONObject().put("time", checkIn.time.toString()).put("isOn", checkIn.isOn))
+    }
+    json.put("checkIns", checkIns)
     json.put("isFunny", data.reminders.isFunny)
 
     val classLeadTimes = JSONArray()
@@ -196,6 +202,13 @@ fun appDataFromJson(text: String): AppData {
         textList(busLeadTimesJson).map { BusLeadTime.valueOf(it) }.toSet()
     }
 
+    // Files from before version 1.5 have no check-ins, so they start with the normal four
+    val checkInsJson = json.optJSONArray("checkIns")
+    val checkIns = if (checkInsJson == null) ReminderSettings().checkIns else (0 until checkInsJson.length()).map { index ->
+        val item = checkInsJson.getJSONObject(index)
+        CheckIn(LocalTime.parse(item.getString("time")), item.getBoolean("isOn"))
+    }
+
     val classLeadTimesJson = json.optJSONArray("classLeadTimes")
     val classLeadTimes = if (classLeadTimesJson == null) {
         ReminderSettings().classLeadTimes // version 1.0 had no class reminders, so use the normal ones
@@ -211,6 +224,7 @@ fun appDataFromJson(text: String): AppData {
         .toSet()
 
     return AppData(
+        userName = json.optString("userName"), // empty in files from before version 1.4
         semester = semester,
         deadlines = deadlines,
         classes = classes,
@@ -224,6 +238,7 @@ fun appDataFromJson(text: String): AppData {
             isFunny = json.optBoolean("isFunny", true),
             weeklyDay = DayOfWeek.valueOf(json.getString("weeklyDay")),
             weeklyTime = LocalTime.parse(json.getString("weeklyTime")),
+            checkIns = checkIns,
         ),
         look = AppLook.valueOf(json.getString("look")),
         lastScheduleCheck = if (json.has("lastScheduleCheck")) {
