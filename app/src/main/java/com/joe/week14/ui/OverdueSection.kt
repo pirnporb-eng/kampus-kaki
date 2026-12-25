@@ -1,17 +1,11 @@
 package com.joe.week14.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -23,100 +17,49 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.joe.week14.data.Deadline
+import com.joe.week14.data.Semester
 import com.joe.week14.data.SubjectStyle
 import com.joe.week14.data.hasMarks
-import com.joe.week14.logic.Mood
-import com.joe.week14.logic.dueSentence
-import com.joe.week14.logic.lateText
 import com.joe.week14.logic.numberText
 import java.time.LocalDateTime
 
-private val cardShape = RoundedCornerShape(14.dp)
-
-/** The red card above the late work. */
-@Composable
-fun OverdueSummary(count: Int, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .background(colors.surfaceContainerLowest)
-            .border(BorderStroke(2.dp, colors.error), cardShape)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        KakiCircle(48.dp, Mood.PANIC)
-        Column {
-            Text(
-                "$count overdue",
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = colors.error,
-            )
-            Text(if (count == 1) "Settle this before anything new." else "Oldest first. Settle these before anything new.")
-        }
-    }
-}
-
-/** One late task, with the three ways to deal with it. Tapping the text opens the edit page. */
+/**
+ * One late task. It looks like the other rows. A tap opens the three ways to deal with it, and then the
+ * pencil takes the place of the tick box, because "Submitted" does the same as the tick.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun OverdueCard(
+fun OverdueRow(
     deadline: Deadline,
     style: SubjectStyle?,
+    semester: Semester,
     now: LocalDateTime,
+    isOpened: Boolean,
+    onTap: () -> Unit,
     onEdit: () -> Unit,
     onSubmitted: () -> Unit,
     onNewDueDate: () -> Unit,
     onMissed: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val isLateTextBelow = isLargeText() || deadline.title.length > 20 // a long title needs the whole line
-    val late = @Composable { Text(lateText(now, deadline.dueAt), fontWeight = FontWeight.Bold, color = colors.error) }
-
-    Column(
-        modifier = modifier.fillMaxWidth().clip(cardShape).background(colors.surfaceContainerLowest).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().pressable("Edit", onEdit),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SubjectBadge(style)
-            Column(Modifier.weight(1f)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        deadline.title,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (!isLateTextBelow) late()
-                }
-                if (isLateTextBelow) late()
-                val details = listOf(detailText(deadline), dueSentence(now, deadline.dueAt, isExam = false), deadline.note)
-                for (line in details.filter { it.isNotBlank() }) {
-                    Text(line, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                }
-            }
-        }
+    DeadlineRow(
+        deadline = deadline,
+        style = style,
+        semester = semester,
+        now = now,
+        onClick = onTap,
+        onToggle = onSubmitted,
+        clickLabel = if (isOpened) "Hide the choices" else "Show the choices",
+        onEdit = if (isOpened) onEdit else null,
+    )
+    SmoothAppear(visible = isOpened) {
         // A FlowRow moves a button to the next line when the phone is narrow or the text is large
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             val padding = PaddingValues(horizontal = 10.dp) // small, so the three fit next to each other
             Button(onSubmitted, contentPadding = padding) { Text("Submitted") }
             OutlinedButton(onNewDueDate, contentPadding = padding) { Text("New due date") }
