@@ -141,6 +141,8 @@ fun EditScreen(
                             note = note.trim(),
                             isDone = existing?.isDone ?: false,
                             doneAt = existing?.doneAt,
+                            // With another date it is not missed any more
+                            isMissed = existing != null && existing.isMissed && existing.dueAt == date.atTime(time),
                             // A tutorial has no marks, so leave these empty for it
                             weight = if (type.hasMarks) weight.toDoubleOrNull() else null,
                             marksGot = if (type.hasMarks) marksGot.toDoubleOrNull() else null,

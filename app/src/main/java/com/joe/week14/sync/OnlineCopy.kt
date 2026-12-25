@@ -25,7 +25,7 @@ class NoInternetException : Exception()
 class AppTooOldException : Exception()
 
 /** Bump this when AppDataJson.kt gets a new field, so that an old app cannot throw the new field away. */
-private const val DATA_FORMAT = 2L // 2: check-ins
+private const val DATA_FORMAT = 3L // 2: check-ins, 3: missed work and the overdue reminder
 
 /** Keeps the copy in Firebase, in the document users/<the student's id>. */
 class FirestoreCopy(userId: String) : OnlineCopy {

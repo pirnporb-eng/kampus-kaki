@@ -41,7 +41,12 @@ class SyncManager(
         onStatus(SyncStatus.SIGNED_OUT)
     }
 
-    /** Also called when the app is opened again, because watching stops after an error. */
+    /** Closes the connection while the app is not on the screen, to save battery. [restart] opens it again. */
+    fun pause() {
+        online?.stopWatching()
+    }
+
+    /** Also called when the app is opened again, because watching stops after an error or [pause]. */
     fun restart() {
         val online = online ?: return
         // A sync that is still running shows its own error, so only show this one when nothing runs

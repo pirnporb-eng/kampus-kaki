@@ -70,8 +70,14 @@ class CheckInTest {
             checkInMessage(data, monday.atTime(7, 0)),
         )
         assertEquals(
-            "No classes tomorrow. Titration is late. Next: Quiz 1, starts tomorrow, 9:00 AM.",
+            "No classes tomorrow. Next: Quiz 1, starts tomorrow, 9:00 AM.",
             checkInMessage(data, monday.plusDays(2).atTime(17, 0)),
+        )
+        // Without the overdue reminder, the check-ins talk about late work
+        val noOverdue = data.reminders.copy(overdue = CheckIn(LocalTime.of(18, 0), isOn = false))
+        assertEquals(
+            "No classes tomorrow. Titration is late. Next: Quiz 1, starts tomorrow, 9:00 AM.",
+            checkInMessage(data.copy(reminders = noOverdue), monday.plusDays(2).atTime(17, 0)),
         )
         assertEquals("Nothing new is due in the next 7 days.", checkInMessage(AppData(semester = Semester(monday)), monday.atTime(12, 0)))
     }

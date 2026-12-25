@@ -38,7 +38,7 @@ fun checkInTitle(data: AppData, now: LocalDateTime): String {
     return if (data.userName.isBlank()) greeting else "$greeting, ${data.userName}"
 }
 
-/** The classes that are left, then what is late and what is due in the next 7 days. */
+/** The classes that are left, then what is due in the next 7 days. */
 fun checkInMessage(data: AppData, now: LocalDateTime): String =
     listOf(classSummary(data, now), lateSummary(data, now), dueSummary(data, now))
         .filter { it.isNotEmpty() }
@@ -62,7 +62,8 @@ private fun classSummary(data: AppData, now: LocalDateTime): String {
 }
 
 private fun lateSummary(data: AppData, now: LocalDateTime): String {
-    val late = data.deadlines.filter { !it.isDone && !it.type.isExam && it.dueAt <= now }
+    if (data.reminders.overdue.isOn) return "" // late work has its own reminder, so don't say it five times a day
+    val late = overdueWork(data, now)
     return when (late.size) {
         0 -> ""
         1 -> "${late.single().title} is late."

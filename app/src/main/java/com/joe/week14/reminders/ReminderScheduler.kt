@@ -9,10 +9,12 @@ import com.joe.week14.logic.busesToRemind
 import com.joe.week14.logic.classesToRemind
 import com.joe.week14.logic.deadlinesToRemind
 import com.joe.week14.logic.isCheckInDue
+import com.joe.week14.logic.isOverdueReminderDue
 import com.joe.week14.logic.nextCheckIn
 import com.joe.week14.logic.nextReminders
 import com.joe.week14.logic.nextWakeUp
 import com.joe.week14.logic.nextWeeklyReminder
+import com.joe.week14.logic.overdueWork
 import com.joe.week14.logic.ringText
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -97,6 +99,8 @@ class ReminderScheduler(private val context: Context) {
         next.bus?.let { (upcoming, ringsAt) -> notifications.showBus(upcoming, ringsAt, isFunny) }
         val checkIn = nextCheckIn(data, now)
         if (checkIn != null) notifications.showCheckIn(data, checkIn)
+        val late = overdueWork(data, now)
+        if (late.isNotEmpty() && data.reminders.overdue.isOn) notifications.showOverdue(late, now)
         if (next.isEmpty && checkIn == null) notifications.showWeekly(data, now)
     }
 
@@ -121,6 +125,9 @@ class ReminderScheduler(private val context: Context) {
         }
         if (isCheckInDue(data, after = lastChecked, until = now)) {
             notifications.showCheckIn(data, now)
+        }
+        if (isOverdueReminderDue(data, after = lastChecked, until = now)) {
+            notifications.showOverdue(overdueWork(data, now), now)
         }
     }
 }
