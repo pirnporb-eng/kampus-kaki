@@ -1,0 +1,7 @@
+<resources>
+    <!-- Only used for the moment before Compose draws. The real colours are in ui/Theme.kt -->
+    <style name="Theme.Week14" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>
