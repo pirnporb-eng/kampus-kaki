@@ -2,7 +2,9 @@
 
 The newest version is at the top. Dates are Malaysia time.
 
-**Which versions have code here?** 1.3, 1.6.2, 1.6.3, 1.6.4 and 1.6.5. Each one has a tag, such as `v1.6.4`.
+**Which versions have code here?** [1.6.5](https://github.com/pirnporb-eng/kampus-kaki/tree/711db6f90c292ddb60fc3289e0b48797337a264c), [1.6.4](https://github.com/pirnporb-eng/kampus-kaki/tree/488d7c427279ec072589ffb0ba8a1262d08ec054), [1.6.3](https://github.com/pirnporb-eng/kampus-kaki/tree/155cb5e94fce1d049b4d2e0d4041c6cdd18c2456), [1.6.2](https://github.com/pirnporb-eng/kampus-kaki/tree/18c8a9edabf8b83d355ff74672de4284625c082a) and [1.3](https://github.com/pirnporb-eng/kampus-kaki/tree/27e6cd0d3c760bff6299b0038349754b89fcc4a4).
+Tap a number to see that version's code.
+
 The code of the other versions (1.0, 1.1, 1.2, 1.4, 1.5, 1.6 and 1.6.1) was deleted before this project moved
 to GitHub, so for those only this list is left. All the code was uploaded on 25 December 2026, so GitHub shows
 that date and not the day each version came out.
