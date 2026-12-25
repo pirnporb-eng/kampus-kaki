@@ -22,10 +22,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.google.android.gms.tasks.Task
+import com.google.firebase.auth.AuthResult
 import com.google.firebase.auth.FirebaseAuth
 
 /**
@@ -34,18 +37,16 @@ import com.google.firebase.auth.FirebaseAuth
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TestLogin(onResult: (String?) -> Unit) {
+fun TestLogin(isSigningIn: Boolean, onSignIn: (() -> Task<AuthResult>) -> Unit) {
     var email by remember { mutableStateOf("admin@example.com") }
     var password by remember { mutableStateOf("") }
-    var isWaiting by remember { mutableStateOf(false) }
-    val canSignIn = email.isNotBlank() && password.isNotEmpty() && !isWaiting
+    val focus = LocalFocusManager.current
+    val canSignIn = email.isNotBlank() && password.isNotEmpty() && !isSigningIn
 
     fun signIn() {
         if (!canSignIn) return
-        isWaiting = true
-        FirebaseAuth.getInstance().signInWithEmailAndPassword(email.trim(), password)
-            .addOnSuccessListener { isWaiting = false; onResult(null) }
-            .addOnFailureListener { isWaiting = false; onResult("Admin sign-in did not work. Check the email, password and internet.") }
+        focus.clearFocus() // closes the keyboard, so the message above can be seen
+        onSignIn { FirebaseAuth.getInstance().signInWithEmailAndPassword(email.trim(), password) }
     }
 
     // While typing, scroll both boxes and the button above the keyboard
@@ -79,7 +80,7 @@ fun TestLogin(onResult: (String?) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedButton(onClick = ::signIn, enabled = canSignIn, modifier = Modifier.fillMaxWidth()) {
-            Text(if (isWaiting) "Signing in..." else "Sign in as admin")
+            Text("Sign in as admin")
         }
     }
 }

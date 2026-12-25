@@ -13,6 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import com.google.android.gms.tasks.Task
+import com.google.firebase.auth.AuthResult
 import com.joe.week14.sync.SyncStatus
 
 /** The "Online sync" part of Settings. */
@@ -25,7 +27,8 @@ fun SyncGroup(
     message: String?,
     isSigningIn: Boolean,
     onSignIn: () -> Unit,
-    onTestSignIn: (String?) -> Unit,
+    onCancelSignIn: () -> Unit,
+    onTestSignIn: (() -> Task<AuthResult>) -> Unit,
     onSignOut: () -> Unit,
     onErase: () -> Unit,
 ) {
@@ -46,9 +49,8 @@ fun SyncGroup(
             },
             color = colors.onSurfaceVariant,
         )
-        GoogleButton(isSigningIn, onSignIn)
-        TestLogin(onTestSignIn) // empty in the real app
-        if (message != null) Text(message, color = colors.error)
+        GoogleButton(isSigningIn, message, onSignIn, onCancelSignIn)
+        TestLogin(isSigningIn, onTestSignIn) // empty in the real app
         return
     }
 
