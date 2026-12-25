@@ -41,9 +41,10 @@ fun knownCourses(data: AppData): List<String> =
         .distinctBy { subjectKey(it) }
         .sorted()
 
-/** How many percent of the subject this work earned. 17 out of 20, worth 10%, earns 8.5. */
+/** How many percent of the subject this work earned. 17 out of 20, worth 10%, earns 8.5. Missed work earns 0. */
 fun earnedPercent(deadline: Deadline): Double? {
     val weight = deadline.weight ?: return null
+    if (deadline.isMissed && deadline.marksGot == null) return 0.0
     val got = deadline.marksGot ?: return null
     val total = deadline.marksTotal ?: return null
     return got / total * weight

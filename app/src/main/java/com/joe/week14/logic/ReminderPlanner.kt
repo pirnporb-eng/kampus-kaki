@@ -4,6 +4,7 @@ import com.joe.week14.data.AppData
 import com.joe.week14.data.ClassSession
 import com.joe.week14.data.Deadline
 import com.joe.week14.data.isFinal
+import com.joe.week14.data.isOpen
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.TemporalAdjusters
@@ -16,7 +17,7 @@ private val extraFinalHours = listOf(14 * 24L, 7 * 24L)
 
 /** Every time the app should remind the student about this deadline. */
 fun reminderTimes(deadline: Deadline, data: AppData): List<LocalDateTime> {
-    if (deadline.isDone) return emptyList()
+    if (!deadline.isOpen) return emptyList()
     val hoursBefore = data.reminders.leadTimes.map { it.hours }.toMutableSet()
     if (deadline.type.isFinal) hoursBefore += extraFinalHours
     return hoursBefore.map { hours -> deadline.dueAt.minusHours(hours) }
@@ -129,6 +130,7 @@ fun nextWakeUp(data: AppData, after: LocalDateTime): LocalDateTime? {
         nextClassReminder(data, after),
         nextBusReminder(data, after),
         nextCheckIn(data, after),
+        nextOverdueReminder(data, after),
     )
     return (deadlineTimes + otherTimes).minOrNull()
 }

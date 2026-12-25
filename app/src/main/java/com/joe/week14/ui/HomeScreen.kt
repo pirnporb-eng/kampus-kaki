@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.filled.Add
@@ -29,6 +30,7 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +38,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +60,7 @@ import com.joe.week14.data.Semester
 import com.joe.week14.data.SubjectStyle
 import com.joe.week14.data.isExam
 import com.joe.week14.data.isFinal
+import com.joe.week14.data.isOpen
 import com.joe.week14.logic.Mood
 import com.joe.week14.logic.SemesterPosition
 import com.joe.week14.logic.countdownText
@@ -65,6 +69,7 @@ import com.joe.week14.logic.isScheduleCheckDue
 import com.joe.week14.logic.moodFor
 import com.joe.week14.logic.numberText
 import com.joe.week14.logic.onTimeStreak
+import com.joe.week14.logic.overdueWork
 import com.joe.week14.logic.positionOn
 import com.joe.week14.logic.styleFor
 import com.joe.week14.logic.timeText
@@ -81,16 +86,19 @@ fun HomeScreen(
     onAdd: () -> Unit,
     onEdit: (Deadline) -> Unit,
     onToggleDone: (Deadline) -> Unit,
+    onNewDueDate: (Deadline, LocalDateTime) -> Unit,
+    onMissedChange: (Deadline, isMissed: Boolean) -> Unit,
     onScheduleChecked: () -> Unit,
     onOpenSettings: () -> Unit,
     onTurnOnNotifications: () -> Unit,
 ) {
     // Split the deadlines into the groups shown on the screen
-    val notDone = data.deadlines.filter { !it.isDone }.sortedBy { it.dueAt }
-    val overdue = notDone.filter { it.dueAt <= now && !it.type.isExam }
+    val notDone = data.deadlines.filter { it.isOpen }.sortedBy { it.dueAt }
+    val overdue = overdueWork(data, now)
     val finishedExams = notDone.filter { it.dueAt <= now && it.type.isExam }
     val upcoming = notDone.filter { it.dueAt > now && !it.type.isFinal }
     val finals = notDone.filter { it.dueAt > now && it.type.isFinal }
+    val missed = data.deadlines.filter { it.isMissed }.sortedByDescending { it.dueAt }
     val done = data.deadlines.filter { it.isDone }.sortedByDescending { it.dueAt }
 
     // Each tick starts a burst of confetti and makes the mascot celebrate for a moment
@@ -106,6 +114,16 @@ fun HomeScreen(
     val toggleDone: (Deadline) -> Unit = { deadline ->
         if (!deadline.isDone) bursts++
         onToggleDone(deadline)
+    }
+
+    // The overdue task that a dialog is asking about, or null when no dialog is open
+    var newDateId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var missedId by rememberSaveable { mutableStateOf<Int?>(null) }
+    overdue.find { it.id == newDateId }?.let { deadline ->
+        NewDueDateDialog(deadline, now, { onNewDueDate(deadline, it); newDateId = null }, { newDateId = null })
+    }
+    overdue.find { it.id == missedId }?.let { deadline ->
+        MissedDialog(deadline, { onMissedChange(deadline, true); missedId = null }, { missedId = null })
     }
 
     val listState = rememberLazyListState()
@@ -146,6 +164,7 @@ fun HomeScreen(
                         )
                     }
                 }
+                overdueSection(overdue, data, now, onEdit, toggleDone, { newDateId = it.id }, { missedId = it.id })
                 item {
                     SmoothAppear(visible = isScheduleCheckDue(data, now)) {
                         MessageCard(
@@ -168,10 +187,10 @@ fun HomeScreen(
                     }
                 }
 
-                deadlineSection("Overdue", overdue, data, semester, now, onEdit, toggleDone)
                 deadlineSection("Finished? Tick it off", finishedExams, data, semester, now, onEdit, toggleDone)
                 deadlineSection("Coming up", upcoming, data, semester, now, onEdit, toggleDone)
                 deadlineSection("Finals", finals, data, semester, now, onEdit, toggleDone)
+                deadlineSection("Missed", missed, data, semester, now, onEdit) { onMissedChange(it, false) }
                 deadlineSection("Done", done, data, semester, now, onEdit, toggleDone)
             }
 
@@ -202,7 +221,43 @@ private fun StatusBarIcons(areWhite: Boolean) {
     }
 }
 
-/** A heading with its rows. Shows nothing when the list is empty. */
+/** The red card and the late work under it. Shows nothing when nothing is late. */
+@OptIn(ExperimentalFoundationApi::class)
+private fun LazyListScope.overdueSection(
+    overdue: List<Deadline>,
+    data: AppData,
+    now: LocalDateTime,
+    onEdit: (Deadline) -> Unit,
+    onSubmitted: (Deadline) -> Unit,
+    onNewDueDate: (Deadline) -> Unit,
+    onMissed: (Deadline) -> Unit,
+) {
+    if (overdue.isEmpty()) return
+    item(key = "Overdue") {
+        OverdueSummary(
+            overdue.size,
+            Modifier
+                .animateItemPlacement(softSpring(IntOffset.VisibilityThreshold))
+                .padding(start = 20.dp, top = 20.dp, end = 20.dp),
+        )
+    }
+    items(overdue, key = { it.id }) { deadline ->
+        OverdueCard(
+            deadline = deadline,
+            style = styleFor(data, deadline.course),
+            now = now,
+            onEdit = { onEdit(deadline) },
+            onSubmitted = { onSubmitted(deadline) },
+            onNewDueDate = { onNewDueDate(deadline) },
+            onMissed = { onMissed(deadline) },
+            modifier = Modifier
+                .animateItemPlacement(softSpring(IntOffset.VisibilityThreshold))
+                .padding(start = 20.dp, top = 10.dp, end = 20.dp),
+        )
+    }
+}
+
+/** A heading with its rows. Shows nothing when the list is empty. [onToggle] is the tick box, or Undo for missed work. */
 @OptIn(ExperimentalFoundationApi::class)
 private fun LazyListScope.deadlineSection(
     title: String,
@@ -211,7 +266,7 @@ private fun LazyListScope.deadlineSection(
     semester: Semester,
     now: LocalDateTime,
     onEdit: (Deadline) -> Unit,
-    onToggleDone: (Deadline) -> Unit,
+    onToggle: (Deadline) -> Unit,
 ) {
     if (deadlines.isEmpty()) return
     item(key = title) {
@@ -231,14 +286,16 @@ private fun LazyListScope.deadlineSection(
             .animateItemPlacement(softSpring(IntOffset.VisibilityThreshold))
             .padding(horizontal = 20.dp)
         GroupRow(index, deadlines.size, rowModifier) {
-            DeadlineRow(deadline, styleFor(data, deadline.course), semester, now, { onEdit(deadline) }, { onToggleDone(deadline) })
+            DeadlineRow(deadline, styleFor(data, deadline.course), semester, now, { onEdit(deadline) }, { onToggle(deadline) })
         }
     }
 }
 
-/** "10%" when the weightage is known, otherwise nothing. */
-private fun weightText(deadline: Deadline): String =
-    if (deadline.weight == null) "" else "${numberText(deadline.weight)}%"
+/** For example "Lab report, CHM101, 10%". Parts that are not known are left out. */
+fun detailText(deadline: Deadline): String {
+    val weight = if (deadline.weight == null) "" else "${numberText(deadline.weight)}%"
+    return listOf(deadline.type.label, deadline.course, weight).filter { it.isNotBlank() }.joinToString(", ")
+}
 
 @Composable
 private fun DeadlineRow(
@@ -247,21 +304,20 @@ private fun DeadlineRow(
     semester: Semester,
     now: LocalDateTime,
     onClick: () -> Unit,
-    onToggleDone: () -> Unit,
+    onToggle: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val dueDate = deadline.dueAt.toLocalDate()
     val position = semester.positionOn(dueDate)
     val weekText = if (position is SemesterPosition.Teaching) "W${position.week}, " else ""
-    val isOverdue = !deadline.isDone && deadline.dueAt <= now && !deadline.type.isExam
 
     val isCountdownBelow = isLargeText() || deadline.title.length > 20 // a long title needs the whole line
     val countdown = @Composable {
         if (!deadline.isDone) {
             Text(
-                countdownText(now, deadline.dueAt, deadline.type.isExam),
+                if (deadline.isMissed) "Missed" else countdownText(now, deadline.dueAt, deadline.type.isExam),
                 fontWeight = FontWeight.Bold,
-                color = if (isOverdue) colors.error else colors.primary,
+                color = if (deadline.isMissed) colors.error else colors.primary,
             )
         }
     }
@@ -289,7 +345,7 @@ private fun DeadlineRow(
             }
             if (isCountdownBelow) countdown()
             Text(
-                listOf(deadline.type.label, deadline.course, weightText(deadline)).filter { it.isNotBlank() }.joinToString(", "),
+                detailText(deadline),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
             )
@@ -302,12 +358,16 @@ private fun DeadlineRow(
                 Text(deadline.note, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
         }
-        Checkbox(
-            checked = deadline.isDone,
-            onCheckedChange = { onToggleDone() },
-            modifier = Modifier.semantics { contentDescription = "Mark ${deadline.title} as done" },
-            colors = CheckboxDefaults.colors(checkedColor = colorOf(style), checkmarkColor = Color.White),
-        )
+        if (deadline.isMissed) {
+            TextButton(onClick = onToggle) { Text("Undo") }
+        } else {
+            Checkbox(
+                checked = deadline.isDone,
+                onCheckedChange = { onToggle() },
+                modifier = Modifier.semantics { contentDescription = "Mark ${deadline.title} as done" },
+                colors = CheckboxDefaults.colors(checkedColor = colorOf(style), checkmarkColor = Color.White),
+            )
+        }
     }
 }
 

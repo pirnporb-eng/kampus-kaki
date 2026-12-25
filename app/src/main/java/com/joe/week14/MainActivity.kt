@@ -42,6 +42,11 @@ class MainActivity : ComponentActivity() {
         viewModel.onAppOpened()
     }
 
+    override fun onStop() {
+        super.onStop()
+        viewModel.onAppLeft()
+    }
+
     private fun openFixPage(page: FixPage) = when (page) {
         FixPage.NOTIFICATIONS -> openNotificationSettings()
         // The app's own page in the phone's settings, which has a Battery part

@@ -314,6 +314,8 @@ private fun TabScreens(
                         onAdd = { onOpenDeadline(0) },
                         onEdit = { deadline -> onOpenDeadline(deadline.id) },
                         onToggleDone = viewModel::toggleDone,
+                        onNewDueDate = viewModel::setDueDate,
+                        onMissedChange = viewModel::setMissed,
                         onScheduleChecked = viewModel::confirmScheduleChecked,
                         onOpenSettings = onOpenSettings,
                         onTurnOnNotifications = onOpenNotificationSettings,

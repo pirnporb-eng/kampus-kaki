@@ -150,6 +150,14 @@ fun SettingsScreen(
                 CheckInRows(reminders.checkIns) { onRemindersChange(reminders.copy(checkIns = it)) }
             }
 
+            SettingsGroup("Overdue reminder") {
+                Text(
+                    "Once a day, only while something is overdue. It stops when you have dealt with it.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                DailyTimeRow("Every day", reminders.overdue) { onRemindersChange(reminders.copy(overdue = it)) }
+            }
+
             SettingsGroup("Style of reminders") {
                 CheckRow("Add a joke at the end", reminders.isFunny) {
                     onRemindersChange(reminders.copy(isFunny = !reminders.isFunny))
@@ -254,8 +262,8 @@ private fun TestButtons(onTestNotification: () -> Unit, onRealTest: () -> Unit) 
         Text(if (isComing) "Coming. Lock your phone now!" else "Real reminder in $REAL_TEST_SECONDS seconds")
     }
     Text(
-        "The real test sends your own next deadline, class and bus reminder and check-in, with the same words as on the " +
-            "real day. Your normal reminders will still come.",
+        "The real test sends your own next deadline, class and bus reminder and check-in, and what is overdue now, with the " +
+            "same words as on the real day. Your normal reminders will still come.",
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
@@ -274,19 +282,21 @@ private fun NameRow(userName: String, onNameChange: (String) -> Unit) {
 @Composable
 private fun CheckInRows(checkIns: List<CheckIn>, onChange: (List<CheckIn>) -> Unit) {
     checkIns.forEachIndexed { index, checkIn ->
-        fun save(changed: CheckIn) = onChange(checkIns.toMutableList().also { it[index] = changed })
-        val name = "Check-in ${index + 1}"
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            TimeButton(name, checkIn.time, { save(checkIn.copy(time = it)) }, Modifier.weight(1f))
-            Switch(
-                checked = checkIn.isOn,
-                onCheckedChange = { save(checkIn.copy(isOn = it)) },
-                modifier = Modifier.semantics { contentDescription = name },
-            )
+        DailyTimeRow("Check-in ${index + 1}", checkIn) { changed ->
+            onChange(checkIns.toMutableList().also { it[index] = changed })
         }
+    }
+}
+
+/** A time that can be changed, with a switch to turn it off. */
+@Composable
+private fun DailyTimeRow(name: String, daily: CheckIn, onChange: (CheckIn) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TimeButton(name, daily.time, { onChange(daily.copy(time = it)) }, Modifier.weight(1f))
+        Switch(
+            checked = daily.isOn,
+            onCheckedChange = { onChange(daily.copy(isOn = it)) },
+            modifier = Modifier.semantics { contentDescription = name },
+        )
     }
 }

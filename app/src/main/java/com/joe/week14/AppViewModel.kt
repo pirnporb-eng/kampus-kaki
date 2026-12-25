@@ -26,6 +26,7 @@ import com.joe.week14.logic.addMissingStyles
 import com.joe.week14.logic.BusRoute
 import com.joe.week14.logic.freshData
 import com.joe.week14.logic.newId
+import com.joe.week14.logic.overdueWork
 import com.joe.week14.logic.subjectKey
 import com.joe.week14.logic.withRoute
 import com.joe.week14.reminders.Notifications
@@ -108,6 +109,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         sync.restart()
     }
 
+    /** Called when the student leaves the app. The reminders do not need the internet. */
+    fun onAppLeft() = sync.pause()
+
     fun checkPhone() {
         phoneProblems = findPhoneProblems(getApplication())
         lastRing = scheduler.lastRingText()
@@ -158,8 +162,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Ticks or unticks a deadline, and remembers when it was ticked. */
     fun toggleDone(deadline: Deadline) {
         val isNowDone = !deadline.isDone
-        saveDeadline(deadline.copy(isDone = isNowDone, doneAt = if (isNowDone) LocalDateTime.now() else null))
+        val doneAt = if (isNowDone) LocalDateTime.now() else null
+        saveDeadline(deadline.copy(isDone = isNowDone, doneAt = doneAt, isMissed = false))
     }
+
+    /** The lecturer gave more time. The reminders start again for the new date. */
+    fun setDueDate(deadline: Deadline, dueAt: LocalDateTime) = saveDeadline(deadline.copy(dueAt = dueAt, isMissed = false))
+
+    fun setMissed(deadline: Deadline, isMissed: Boolean) = saveDeadline(deadline.copy(isMissed = isMissed))
 
     /** Adds a new bus (id 0) or replaces the one with the same id. */
     fun saveBus(bus: Bus) = change(data.copy(buses = saveItem(data.buses, bus, { it.id }, { item, id -> item.copy(id = id) })))
@@ -313,5 +323,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         storage.save(newData)
         scheduler.scheduleNext(newData)
         refresh()
+        if (overdueWork(newData, now).isEmpty()) notifications.removeOverdue()
     }
 }

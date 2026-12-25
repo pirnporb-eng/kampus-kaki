@@ -132,6 +132,23 @@ class SyncTest {
     }
 
     @Test
+    fun aClosedAppHasNoConnectionAndCatchesUpWhenOpened() {
+        val cloud = Cloud()
+        val a = Phone(with(work(1, "Quiz 1")), cloud).apply { signIn() }
+        val b = Phone(freshData, cloud).apply { signIn() }
+        b.sync.pause()
+        assertEquals(1, cloud.watchers.size) // only phone A is still connected
+        a.change(a.data.copy(deadlines = listOf(work(1, "Quiz 1 moved"))))
+        assertEquals(setOf("Quiz 1"), b.titles())
+
+        b.sync.restart()
+        assertEquals(setOf("Quiz 1 moved"), b.titles())
+        assertEquals(2, cloud.watchers.size)
+        a.change(a.data.copy(deadlines = listOf(work(1, "Quiz 1 again"))))
+        assertEquals(setOf("Quiz 1 again"), b.titles()) // changes come in by themselves again
+    }
+
+    @Test
     fun changesMadeWithoutInternetAreJoinedLater() {
         val cloud = Cloud()
         val a = Phone(with(work(1, "One"), work(2, "Two"), work(3, "Three")), cloud).apply { signIn() }

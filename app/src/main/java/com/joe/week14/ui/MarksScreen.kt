@@ -257,10 +257,15 @@ private fun WorkRow(work: Deadline, onClick: () -> Unit) {
         Text(
             when {
                 work.weight == null -> "Add weightage"
+                work.isMissed && work.marksGot == null -> "missed, 0 of ${numberText(work.weight)}"
                 earned == null -> "worth ${numberText(work.weight)}%"
                 else -> "${numberText(earned)} of ${numberText(work.weight)}"
             },
-            color = if (earned == null) colors.onSurfaceVariant else colors.primary,
+            color = when {
+                work.isMissed && work.marksGot == null -> colors.error
+                earned == null -> colors.onSurfaceVariant
+                else -> colors.primary
+            },
         )
     }
 }

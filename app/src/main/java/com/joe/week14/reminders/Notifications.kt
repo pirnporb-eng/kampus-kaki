@@ -24,6 +24,8 @@ import com.joe.week14.logic.checkInTitle
 import com.joe.week14.logic.classJoke
 import com.joe.week14.logic.deadlineJoke
 import com.joe.week14.logic.dueSentence
+import com.joe.week14.logic.overdueMessage
+import com.joe.week14.logic.overdueTitle
 import com.joe.week14.logic.routeName
 import com.joe.week14.logic.soonSentence
 import com.joe.week14.logic.weeklyJoke
@@ -35,11 +37,13 @@ private const val WEEKLY_CHANNEL = "weekly2"
 private const val CLASS_CHANNEL = "classes2"
 private const val BUS_CHANNEL = "buses2"
 private const val CHECK_IN_CHANNEL = "checkins"
+private const val OVERDUE_CHANNEL = "overdue"
 
 // Deadlines use their own id, so these use numbers a deadline never has
 private const val WEEKLY_NOTIFICATION_ID = -1
 private const val TEST_NOTIFICATION_ID = -2
 private const val CHECK_IN_NOTIFICATION_ID = -3
+private const val OVERDUE_NOTIFICATION_ID = -4
 
 /** Builds and shows the app's notifications. [isTest] adds a small "Test" and never replaces a real reminder. */
 class Notifications(private val context: Context, private val isTest: Boolean = false) {
@@ -57,6 +61,7 @@ class Notifications(private val context: Context, private val isTest: Boolean = 
         }
         val high = NotificationManager.IMPORTANCE_HIGH // rings and pops up
         createChannel(DEADLINE_CHANNEL, "Deadlines and finals", high)
+        createChannel(OVERDUE_CHANNEL, "Overdue work", high)
         createChannel(CLASS_CHANNEL, "Classes", high)
         createChannel(BUS_CHANNEL, "Buses", high)
         createChannel(CHECK_IN_CHANNEL, "Daily check-ins", high)
@@ -122,6 +127,13 @@ class Notifications(private val context: Context, private val isTest: Boolean = 
         title = checkInTitle(data, now),
         text = withJoke(checkInMessage(data, now), data.reminders.isFunny, checkInJoke(now)),
     )
+
+    /** One reminder for all late work together. It has no joke, because late work is not funny. */
+    fun showOverdue(late: List<Deadline>, now: LocalDateTime) =
+        show(OVERDUE_NOTIFICATION_ID, OVERDUE_CHANNEL, overdueTitle(late, now), overdueMessage(late, now))
+
+    /** Takes the overdue reminder away once everything is dealt with. */
+    fun removeOverdue() = manager.cancel(OVERDUE_CHANNEL, OVERDUE_NOTIFICATION_ID)
 
     /** Takes away the reminders that are showing now. */
     fun removeAll() = manager.cancelAll()
