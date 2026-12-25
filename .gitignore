@@ -1,0 +1,16 @@
+# Files that Android Studio and Gradle make by themselves
+*.iml
+.gradle
+.kotlin
+.idea
+/local.properties
+/build
+/app/build
+.DS_Store
+
+# Private files. They must never be uploaded.
+google-services.json
+*.keystore
+*.jks
+*.apk
+*.aab
