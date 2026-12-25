@@ -4,6 +4,8 @@ An offline-first Android app for UTeM students. It keeps track of deadlines, fin
 
 **Current version:** 1.6.5 (`versionCode 12`) · **Android:** 14 or newer · [Changelog](CHANGELOG.md)
 
+### [⬇ Download the app (KampusKaki-1.6.5.apk, 10 MB)](https://github.com/pirnporb-eng/kampus-kaki/raw/downloads/KampusKaki-1.6.5.apk)
+
 <img src="docs/home-1.6.5.png" alt="Home screen of Kampus Kaki 1.6.5: the overdue list, an opened task and the light background" width="700">
 
 ## Features
