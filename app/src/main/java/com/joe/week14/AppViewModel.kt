@@ -1,12 +1,14 @@
 package com.joe.week14
 
-import android.app.Activity
 import android.app.Application
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.android.gms.tasks.Task
+import com.google.firebase.auth.AuthResult
 import com.joe.week14.data.AppData
 import com.joe.week14.data.AppLook
 import com.joe.week14.data.AppStorage
@@ -32,9 +34,11 @@ import com.joe.week14.reminders.ReminderScheduler
 import com.joe.week14.reminders.findPhoneProblems
 import com.joe.week14.sync.Account
 import com.joe.week14.sync.FirestoreCopy
+import com.joe.week14.sync.InternetCheck
 import com.joe.week14.sync.LastSyncFile
 import com.joe.week14.sync.SyncManager
 import com.joe.week14.sync.SyncStatus
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
@@ -55,7 +59,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var notificationsAllowed by mutableStateOf(notifications.areAllowed())
         private set
 
-    private val account = Account(application)
+    private val account = Account(application, onLateSignIn = ::dropUnfinishedSignIn)
+    private val internetCheck = InternetCheck(application)
+    private var signInJob: Job? = null
     private val sync = SyncManager(
         lastSync = LastSyncFile(application),
         readPhone = { data },
@@ -90,6 +96,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     init {
         notifications.createChannels()
         scheduler.catchUp(data)
+        dropUnfinishedSignIn()
         startSync(isNewSignIn = false)
     }
 
@@ -199,21 +206,38 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Sends the student's own next reminders in a few seconds, through a real alarm. */
     fun sendRealTest() = scheduler.scheduleRealTest()
 
-    fun signIn(activity: Activity) {
+    fun signIn(activity: ComponentActivity) = signIn { account.signInWithGoogle(activity) }
+
+    /** For the admin login of the test app. The real app never calls this. */
+    fun signInForTest(start: () -> Task<AuthResult>) = signIn { account.finishSignIn(start) }
+
+    /** [askAccount] gives null when signing in worked, otherwise a message. It always gives an answer in the end. */
+    private fun signIn(askAccount: suspend () -> String?) {
         if (isSigningIn) return // tapped twice
         signInMessage = null
         isSigningIn = true
-        viewModelScope.launch {
-            val message = account.signIn(activity)
+        signInJob = viewModelScope.launch {
+            val message = internetCheck.findProblem() ?: askAccount()
             isSigningIn = false
-            onSignInResult(message)
+            signInMessage = message
+            if (message == null) startSync(isNewSignIn = true) else dropUnfinishedSignIn()
         }
     }
 
-    /** [message] is null when signing in worked. */
-    fun onSignInResult(message: String?) {
-        signInMessage = message
-        if (message == null) startSync(isNewSignIn = true)
+    fun cancelSignIn() {
+        signInJob?.cancel()
+        signInMessage = null
+        isSigningIn = false
+        dropUnfinishedSignIn()
+    }
+
+    /**
+     * A sign-in can still succeed after the app stopped waiting for it. The student does not expect that any more,
+     * so sign out again. Otherwise this account would open by itself and take the data that is on the phone.
+     */
+    private fun dropUnfinishedSignIn() {
+        val userId = account.userId ?: return
+        if (!isSigningIn && userId != storage.openAccountId) viewModelScope.launch { account.signOut() }
     }
 
     /** "Try again" on the loading page. Starts from the beginning, also when the last try is still waiting. */
@@ -244,6 +268,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun startSync(isNewSignIn: Boolean) {
         val userId = account.userId ?: return
+        // Only a sign-in that the student just finished may open another account
+        if (!isNewSignIn && storage.openAccountId != userId) return
         // Every account has its own data, so open that before anything is sent online
         if (storage.openAccountId != userId) {
             showOtherData(storage.openAccount(userId))

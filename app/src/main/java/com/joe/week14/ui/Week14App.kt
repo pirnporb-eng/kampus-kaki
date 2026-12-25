@@ -86,8 +86,12 @@ fun Week14App(
                 message = viewModel.signInMessage,
                 isSigningIn = viewModel.isSigningIn,
                 onSignIn = onSignIn,
-                onTestSignIn = viewModel::onSignInResult,
-                onUseWithoutAccount = { wantsNoAccount = true },
+                onCancelSignIn = viewModel::cancelSignIn,
+                onTestSignIn = viewModel::signInForTest,
+                onUseWithoutAccount = {
+                    viewModel.cancelSignIn()
+                    wantsNoAccount = true
+                },
             )
 
             Stage.LOADING -> LoadingPage(
@@ -253,7 +257,8 @@ private fun MainScreens(
                         message = viewModel.signInMessage,
                         isSigningIn = viewModel.isSigningIn,
                         onSignIn = onSignIn,
-                        onTestSignIn = viewModel::onSignInResult,
+                        onCancelSignIn = viewModel::cancelSignIn,
+                        onTestSignIn = viewModel::signInForTest,
                         onSignOut = viewModel::signOut,
                         onErase = viewModel::eraseAccountData,
                     )

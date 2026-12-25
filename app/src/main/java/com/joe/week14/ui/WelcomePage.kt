@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.google.android.gms.tasks.Task
+import com.google.firebase.auth.AuthResult
 import com.joe.week14.logic.Mood
 import com.joe.week14.sync.SyncStatus
 import kotlinx.coroutines.delay
@@ -40,7 +42,8 @@ fun WelcomePage(
     message: String?, // what went wrong with signing in
     isSigningIn: Boolean,
     onSignIn: () -> Unit,
-    onTestSignIn: (String?) -> Unit,
+    onCancelSignIn: () -> Unit,
+    onTestSignIn: (() -> Task<AuthResult>) -> Unit,
     onUseWithoutAccount: () -> Unit,
 ) = CenteredPage {
     KakiCircle(200.dp)
@@ -55,16 +58,30 @@ fun WelcomePage(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
-    GoogleButton(isSigningIn, onSignIn)
-    if (message != null) Text(message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+    GoogleButton(isSigningIn, message, onSignIn, onCancelSignIn)
     TextButton(onClick = onUseWithoutAccount) { Text("Use without an account") }
-    TestLogin(onTestSignIn) // empty in the real app
+    TestLogin(isSigningIn, onTestSignIn) // empty in the real app
 }
 
+/** The sign-in button. While signing in, it changes into a moving bar with a Cancel button. */
 @Composable
-fun GoogleButton(isSigningIn: Boolean, onSignIn: () -> Unit) {
-    Button(onClick = onSignIn, enabled = !isSigningIn, modifier = Modifier.fillMaxWidth()) {
-        Text(if (isSigningIn) "Signing in..." else "Sign in with Google")
+fun GoogleButton(isSigningIn: Boolean, message: String?, onSignIn: () -> Unit, onCancel: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (isSigningIn) {
+            Text("Signing in...", fontWeight = FontWeight.Bold)
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+        } else {
+            if (message != null) {
+                Text(
+                    message,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text("Sign in with Google") }
+        }
     }
 }
 
