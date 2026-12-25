@@ -3,6 +3,7 @@ package com.joe.week14
 import com.joe.week14.data.AppData
 import com.joe.week14.data.Deadline
 import com.joe.week14.data.DeadlineType
+import com.joe.week14.data.ReminderSettings
 import com.joe.week14.data.Semester
 import com.joe.week14.logic.countdownText
 import com.joe.week14.logic.deadlinesToRemind
@@ -19,10 +20,13 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+/** These tests are about the other reminders, so the check-ins are off. */
+val noCheckIns = ReminderSettings(checkIns = emptyList())
+
 class ReminderPlannerTest {
     private val dueAt = LocalDateTime.of(2027, 1, 15, 23, 59) // Friday of W2
     private val lab = Deadline(1, "Titration", "CHM101", DeadlineType.LAB_REPORT, dueAt)
-    private val data = AppData(semester = Semester(LocalDate.of(2027, 1, 4)), deadlines = listOf(lab))
+    private val data = AppData(reminders = noCheckIns, semester = Semester(LocalDate.of(2027, 1, 4)), deadlines = listOf(lab))
 
     @Test
     fun wakesUpThreeDaysBeforeThenOneDayThenThreeHours() {

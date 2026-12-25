@@ -124,6 +124,9 @@ enum class AppLook(val label: String) {
     BERRY("Berry"),
 }
 
+/** A short summary of the day at this time. */
+data class CheckIn(val time: LocalTime, val isOn: Boolean = true)
+
 data class ReminderSettings(
     val leadTimes: Set<LeadTime> = setOf(LeadTime.THREE_DAYS, LeadTime.ONE_DAY, LeadTime.THREE_HOURS),
     val classLeadTimes: Set<ClassLeadTime> = setOf(ClassLeadTime.ONE_HOUR, ClassLeadTime.THIRTY_MINUTES),
@@ -131,6 +134,7 @@ data class ReminderSettings(
     val isFunny: Boolean = true, // adds a joke after the facts
     val weeklyDay: DayOfWeek = DayOfWeek.SUNDAY,
     val weeklyTime: LocalTime = LocalTime.of(20, 0),
+    val checkIns: List<CheckIn> = listOf(7, 12, 17, 22).map { hour -> CheckIn(LocalTime.of(hour, 0)) },
 )
 
 /** Everything the app saves on the phone. */
@@ -144,4 +148,5 @@ data class AppData(
     val reminders: ReminderSettings = ReminderSettings(),
     val look: AppLook = AppLook.NAVY,
     val lastScheduleCheck: LocalDateTime? = null, // last time the student said "my schedule is up to date"
+    val userName: String = "", // for the "Welcome, ..." on the home screen
 )

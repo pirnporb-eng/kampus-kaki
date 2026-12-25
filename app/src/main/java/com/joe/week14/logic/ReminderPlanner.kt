@@ -28,8 +28,8 @@ fun deadlinesToRemind(data: AppData, after: LocalDateTime, until: LocalDateTime)
         .filter { deadline -> reminderTimes(deadline, data).any { it > after && it <= until } }
         .sortedBy { it.dueAt }
 
-/** The last day the weekly reminder is useful: the end of W14 or the last final. */
-private fun lastUsefulDay(data: AppData): LocalDate? {
+/** The last day the weekly reminder and the check-ins are useful: the end of W14 or the last final. */
+fun lastUsefulDay(data: AppData): LocalDate? {
     val semester = data.semester ?: return null
     val lastFinal = data.deadlines
         .filter { it.type.isFinal }
@@ -128,8 +128,32 @@ fun nextWakeUp(data: AppData, after: LocalDateTime): LocalDateTime? {
         nextWeeklyReminder(data, after),
         nextClassReminder(data, after),
         nextBusReminder(data, after),
+        nextCheckIn(data, after),
     )
     return (deadlineTimes + otherTimes).minOrNull()
+}
+
+/** The student's own next reminder of each kind, for the real test in Settings. Null when there is none. */
+data class NextReminders(
+    val deadline: Pair<Deadline, LocalDateTime>?, // the deadline, and when its reminder will ring
+    val classes: Pair<UpcomingClass, LocalDateTime>?,
+    val bus: Pair<UpcomingBus, LocalDateTime>?,
+) {
+    val isEmpty: Boolean get() = deadline == null && classes == null && bus == null
+}
+
+fun nextReminders(data: AppData, now: LocalDateTime): NextReminders {
+    val deadline = data.deadlines
+        .flatMap { deadline -> reminderTimes(deadline, data).map { deadline to it } }
+        .filter { (_, ringsAt) -> ringsAt > now }
+        .minByOrNull { (_, ringsAt) -> ringsAt }
+    val session = nextClassReminder(data, now)?.let { ringsAt ->
+        classesToRemind(data, ringsAt.minusSeconds(1), ringsAt).firstOrNull()?.to(ringsAt)
+    }
+    val bus = nextBusReminder(data, now)?.let { ringsAt ->
+        busesToRemind(data, ringsAt.minusSeconds(1), ringsAt).firstOrNull()?.to(ringsAt)
+    }
+    return NextReminders(deadline, session, bus)
 }
 
 /** True from the weekly reminder until the student says the schedule is up to date. */

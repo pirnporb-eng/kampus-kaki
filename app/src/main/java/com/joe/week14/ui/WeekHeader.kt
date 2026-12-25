@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,10 +42,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,6 +79,8 @@ private fun skyColors(hour: Int): Pair<Color, Color> = when (hour) {
 /** The top of the home screen: the week ring, the mascot, the next final and the busy weeks. */
 @Composable
 fun WeekHeader(
+    userName: String,
+    onNameChange: (String) -> Unit,
     semester: Semester,
     deadlines: List<Deadline>,
     now: LocalDateTime,
@@ -97,13 +103,7 @@ fun WeekHeader(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Task Checker",
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-            )
+            Greeting(userName, onNameChange, Modifier.weight(1f))
             if (streak > 0) StreakBadge(streak)
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Color.White)
@@ -127,6 +127,32 @@ fun WeekHeader(
             }
         }
         WeekBars(semester, deadlines, today)
+    }
+}
+
+/** The logo, the app's name and "Welcome, Joe". Tapping it changes the name. */
+@Composable
+private fun Greeting(userName: String, onNameChange: (String) -> Unit, modifier: Modifier) {
+    var isEditing by rememberSaveable { mutableStateOf(false) }
+    if (isEditing) NameDialog(userName, onSave = onNameChange, onClose = { isEditing = false })
+
+    Row(
+        modifier = modifier.pressable("Change your name") { isEditing = true }.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Image(painterResource(R.drawable.ic_logo), contentDescription = null, Modifier.size(44.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Kampus Kaki", style = MaterialTheme.typography.labelLarge, color = Color.White)
+            Text(
+                if (userName.isBlank()) "Welcome!" else "Welcome, $userName",
+                style = if (isLargeText()) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 2, // a long name needs two lines
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -240,7 +266,7 @@ private fun TalkingMascot(mood: Mood, modifier: Modifier) {
         MascotPicture(
             mood = mood,
             taps = taps,
-            modifier = Modifier.size(104.dp).pressable("Make the mascot talk") { taps++ },
+            modifier = Modifier.size(104.dp).pressable("Make the mascot talk") { taps++ }.semantics { contentDescription = "Kaki the mascot" },
         )
     }
 }
@@ -289,7 +315,9 @@ private fun WeekBars(semester: Semester, deadlines: List<Deadline>, today: Local
                 )
                 Text(
                     "$week",
-                    fontSize = 12.sp,
+                    fontSize = with(LocalDensity.current) { 12.dp.toSp() }, // 14 numbers only fit at this size
+                    maxLines = 1,
+                    softWrap = false,
                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                     color = Color.White,
                 )

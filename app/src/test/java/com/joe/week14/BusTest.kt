@@ -5,6 +5,9 @@ import com.joe.week14.data.Bus
 import com.joe.week14.data.Semester
 import com.joe.week14.logic.busCountdownText
 import com.joe.week14.logic.BusRoute
+import com.joe.week14.logic.BusType
+import com.joe.week14.logic.busTypeOf
+import com.joe.week14.logic.nextReminders
 import com.joe.week14.logic.busSentence
 import com.joe.week14.logic.busTimeText
 import com.joe.week14.logic.busesOn
@@ -99,5 +102,22 @@ class BusTest {
         assertEquals("2 h", busCountdownText(leavesAt.minusHours(2), leavesAt))
         assertEquals("15 min", busCountdownText(leavesAt.minusMinutes(15), leavesAt))
         assertEquals("Tomorrow", busCountdownText(leavesAt.minusHours(12), leavesAt))
+    }
+
+    @Test
+    fun hopOnAndKampusTeknologiBusesAreDifferentTypes() {
+        assertEquals(BusType.KAMPUS_TEKNOLOGI, busTypeOf("Satria and Kampus Teknologi"))
+        assertEquals(BusType.HOP_ON, busTypeOf("Al-Jazari and Kampus Induk"))
+        assertEquals(BusType.HOP_ON, busTypeOf("Satria and Kampus Induk"))
+        assertNull(busTypeOf("My own stop"))
+    }
+
+    @Test
+    fun theRealTestUsesTheNextBusReminder() {
+        val next = nextReminders(data, monday.atTime(5, 0))
+        assertEquals(monday.atTime(6, 45), next.bus!!.second)
+        assertEquals("Satria", next.bus!!.first.bus.stop)
+        assertNull(next.deadline)
+        assertNull(next.classes)
     }
 }

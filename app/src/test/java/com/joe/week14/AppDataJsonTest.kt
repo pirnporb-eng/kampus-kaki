@@ -4,6 +4,7 @@ import com.joe.week14.data.AppData
 import com.joe.week14.data.AppLook
 import com.joe.week14.data.Bus
 import com.joe.week14.data.BusLeadTime
+import com.joe.week14.data.CheckIn
 import com.joe.week14.data.ClassLeadTime
 import com.joe.week14.data.ClassSession
 import com.joe.week14.data.Deadline
@@ -39,7 +40,7 @@ class AppDataJsonTest {
                 Bus(1, "Satria", "KT", setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY), LocalTime.of(7, 15), LocalTime.of(8, 30), "KSU", false),
                 Bus(2, "KT", "", setOf(DayOfWeek.MONDAY), LocalTime.of(11, 30)),
             ),
-            reminders = ReminderSettings(setOf(LeadTime.ONE_WEEK), setOf(ClassLeadTime.TEN_MINUTES), setOf(BusLeadTime.FIVE_MINUTES), false, DayOfWeek.FRIDAY, LocalTime.of(18, 30)),
+            reminders = ReminderSettings(setOf(LeadTime.ONE_WEEK), setOf(ClassLeadTime.TEN_MINUTES), setOf(BusLeadTime.FIVE_MINUTES), false, DayOfWeek.FRIDAY, LocalTime.of(18, 30), listOf(CheckIn(LocalTime.of(6, 45), false))),
             look = AppLook.BERRY,
             lastScheduleCheck = LocalDateTime.of(2027, 1, 3, 20, 5),
         )
@@ -72,6 +73,7 @@ class AppDataJsonTest {
         assertEquals(null, data.deadlines.single().weight)
         assertEquals(emptyList<ClassSession>(), data.classes)
         assertEquals(setOf(ClassLeadTime.ONE_HOUR, ClassLeadTime.THIRTY_MINUTES), data.reminders.classLeadTimes)
+        assertEquals(4, data.reminders.checkIns.size)
         assertEquals(startBuses(), data.buses) // the UTeM routes are added for them
     }
 }

@@ -1,0 +1,22 @@
+<!-- One colour, for phones that tint every icon to match the wallpaper. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.76" android:scaleY="0.76" android:translateX="0.4" android:translateY="1.8">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M45,68 L41,80" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M61,67 L70,75" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M32,53 L24.5,46" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M74,49 L82,41" />
+    <group android:translateX="39.5" android:translateY="81" android:rotation="0">
+    <path android:fillColor="#FFFFFF" android:pathData="M-5.2,-4.5 L3.2,-4.5 C4.2,-1.2 7,0.2 10.2,0.9 C13,1.5 13.6,3.4 13.4,5.6 L-5.6,5.6 C-6.6,2.2 -6,-1.4 -5.2,-4.5 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M-5.9,4.4 L13.6,4.4 L13.4,6.6 C13.2,7.8 12.6,8.2 11.6,8.2 L-4.6,8.2 C-5.6,8.2 -6.1,7.6 -6.1,6.6 Z" />
+    </group>
+    <group android:translateX="72" android:translateY="75.5" android:rotation="-24">
+    <path android:fillColor="#FFFFFF" android:pathData="M-5.2,-4.5 L3.2,-4.5 C4.2,-1.2 7,0.2 10.2,0.9 C13,1.5 13.6,3.4 13.4,5.6 L-5.6,5.6 C-6.6,2.2 -6,-1.4 -5.2,-4.5 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M-5.9,4.4 L13.6,4.4 L13.4,6.6 C13.2,7.8 12.6,8.2 11.6,8.2 L-4.6,8.2 C-5.6,8.2 -6.1,7.6 -6.1,6.6 Z" />
+    </group>
+    <group android:rotation="-5" android:pivotX="53" android:pivotY="48">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M37,27 H69 A6,6 0,0 1,75 33 V58 L64,69 H37 A6,6 0,0 1,31 63 V33 A6,6 0,0 1,37 27 Z M41.7,45 a3.3,3.3 0 1,0 6.6,0 a3.3,3.3 0 1,0 -6.6,0 Z M57.7,45 a3.3,3.3 0 1,0 6.6,0 a3.3,3.3 0 1,0 -6.6,0 Z M47,52.5 H59 C59,58.5 56,60.5 53,60.5 C50,60.5 47,58.5 47,52.5 Z" />
+    </group>
+    </group>
+</vector>

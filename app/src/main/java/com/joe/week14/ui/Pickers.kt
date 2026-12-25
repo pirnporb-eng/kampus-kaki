@@ -1,8 +1,10 @@
 package com.joe.week14.ui
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -19,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.joe.week14.logic.dateWithYearText
 import com.joe.week14.logic.timeText
 import java.time.Instant
@@ -78,12 +81,13 @@ fun TimeButton(label: String, time: LocalTime, onTimeChange: (LocalTime) -> Unit
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PickerButton(label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth()) {
-            Text(label)
-            Spacer(Modifier.weight(1f))
+        // With large text the value moves to a line of its own
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, Modifier.padding(end = 12.dp))
             Text(value)
         }
     }

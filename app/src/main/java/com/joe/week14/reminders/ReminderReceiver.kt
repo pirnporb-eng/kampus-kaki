@@ -13,7 +13,16 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val data = AppStorage(context).load()
         val scheduler = ReminderScheduler(context)
-        scheduler.showDueReminders(data)
-        scheduler.scheduleNext(data)
+        if (intent.action == REAL_TEST) {
+            scheduler.showRealTest(data)
+            return // leave the normal reminders as they are
+        }
+        if (intent.action == null) {
+            scheduler.catchUp(data) // our own alarm has no action
+        } else {
+            // After a restart the phone was off, so that does not count as a late reminder
+            scheduler.showDueReminders(data)
+            scheduler.scheduleNext(data)
+        }
     }
 }

@@ -21,7 +21,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import com.joe.week14.AppViewModel
 import com.joe.week14.R
 import com.joe.week14.data.DeadlineType
@@ -29,6 +31,8 @@ import com.joe.week14.data.Semester
 import com.joe.week14.logic.knownCourses
 import com.joe.week14.logic.marksBySubject
 import com.joe.week14.logic.styleFor
+import com.joe.week14.logic.styleWhileTyping
+import com.joe.week14.reminders.FixPage
 import kotlinx.coroutines.delay
 
 /** The four screens in the bar at the bottom. */
@@ -42,12 +46,17 @@ private enum class Tab(val label: String, val icon: Int) {
 /** The screens that slide in on top of the tabs. NONE means only the tabs are showing. */
 private enum class Page { NONE, EDIT_DEADLINE, EDIT_CLASS, EDIT_SUBJECT, SUBJECT_STYLE, EDIT_BUS, BUS_ROUTES, SETTINGS }
 
+/** The big steps of the app. LOADING only shows after signing in. */
+private enum class Stage { WELCOME, LOADING, SETUP, MAIN }
+
 /** Decides which screen to show. */
 @Composable
 fun Week14App(
     viewModel: AppViewModel,
     onAskForNotifications: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
+    onSignIn: () -> Unit,
+    onFixPhone: (FixPage) -> Unit,
 ) {
     LaunchedEffect(Unit) {
         while (true) {
@@ -56,21 +65,71 @@ fun Week14App(
         }
     }
 
-    val semester = viewModel.data.semester
-    if (semester == null) {
-        WelcomeScreen(
-            onStart = { newSemester ->
-                viewModel.setSemester(newSemester)
-                onAskForNotifications()
+    var wantsNoAccount by rememberSaveable { mutableStateOf(false) }
+    val isSignedIn = viewModel.email != null
+    val stage = when {
+        viewModel.isLoadingAccount -> Stage.LOADING
+        viewModel.data.semester != null -> Stage.MAIN
+        isSignedIn || wantsNoAccount || !viewModel.canSync -> Stage.SETUP
+        else -> Stage.WELCOME
+    }
+
+    fun backToWelcome() {
+        wantsNoAccount = false
+        if (isSignedIn) viewModel.signOut()
+    }
+
+    // The next stage fades in over the one before
+    Crossfade(stage, label = "stage") { shownStage ->
+        when (shownStage) {
+            Stage.WELCOME -> WelcomePage(
+                message = viewModel.signInMessage,
+                isSigningIn = viewModel.isSigningIn,
+                onSignIn = onSignIn,
+                onTestSignIn = viewModel::onSignInResult,
+                onUseWithoutAccount = { wantsNoAccount = true },
+            )
+
+            Stage.LOADING -> LoadingPage(
+                email = viewModel.email,
+                status = viewModel.syncStatus,
+                hasPhoneData = viewModel.data.semester != null,
+                onTryAgain = viewModel::loadAgain,
+                onUsePhoneData = viewModel::useDataOnPhone,
+                onBackToWelcome = ::backToWelcome,
+            )
+
+            Stage.SETUP -> {
+                BackHandler(enabled = wantsNoAccount && !isSignedIn) { backToWelcome() }
+                SetupScreen(
+                    email = viewModel.email,
+                    suggestedName = viewModel.data.userName,
+                    syncProblem = if (viewModel.syncStatus.isProblem) statusText(viewModel.syncStatus) else null,
+                    onStart = { semester, userName ->
+                        viewModel.startSemester(semester, userName)
+                        onAskForNotifications()
+                    },
+                    onBackToWelcome = ::backToWelcome,
+                )
             }
-        )
-    } else {
-        MainScreens(viewModel, semester, onOpenNotificationSettings)
+
+            Stage.MAIN -> {
+                // There is no semester while this fades away after signing out
+                val semester = viewModel.data.semester
+                if (semester != null) MainScreens(viewModel, semester, onOpenNotificationSettings, onSignIn, onFixPhone)
+            }
+        }
     }
 }
 
 @Composable
-private fun MainScreens(viewModel: AppViewModel, semester: Semester, onOpenNotificationSettings: () -> Unit) {
+private fun MainScreens(
+    viewModel: AppViewModel,
+    semester: Semester,
+    onOpenNotificationSettings: () -> Unit,
+    onSignIn: () -> Unit,
+    onFixPhone: (FixPage) -> Unit,
+) {
     var tab by rememberSaveable { mutableStateOf(Tab.DEADLINES) }
     var page by rememberSaveable { mutableStateOf(Page.NONE) }
     var pagesOpened by rememberSaveable { mutableStateOf(0) } // makes every opened page a fresh one
@@ -132,7 +191,8 @@ private fun MainScreens(viewModel: AppViewModel, semester: Semester, onOpenNotif
                 existing = remember { viewModel.data.deadlines.find { it.id == editingId } },
                 today = viewModel.now.toLocalDate(),
                 courses = remember { knownCourses(viewModel.data) },
-                onSave = { deadline -> viewModel.saveDeadline(deadline); close() },
+                styleOf = { course -> styleWhileTyping(viewModel.data, course) },
+                onSave = { deadline, style -> viewModel.saveDeadline(deadline, style); close() },
                 onDelete = { id -> viewModel.deleteDeadline(id); close() },
                 onBack = ::close,
             )
@@ -141,7 +201,8 @@ private fun MainScreens(viewModel: AppViewModel, semester: Semester, onOpenNotif
                 existing = remember { viewModel.data.classes.find { it.id == editingId } },
                 today = viewModel.now.dayOfWeek,
                 courses = remember { knownCourses(viewModel.data) },
-                onSave = { session -> viewModel.saveClass(session); close() },
+                styleOf = { course -> styleWhileTyping(viewModel.data, course) },
+                onSave = { session, style -> viewModel.saveClass(session, style); close() },
                 onDelete = { id -> viewModel.deleteClass(id); close() },
                 onBack = ::close,
             )
@@ -174,10 +235,29 @@ private fun MainScreens(viewModel: AppViewModel, semester: Semester, onOpenNotif
             Page.SETTINGS -> SettingsScreen(
                 data = viewModel.data,
                 semester = semester,
+                onNameChange = viewModel::setUserName,
                 onSemesterChange = viewModel::setSemester,
                 onRemindersChange = viewModel::setReminders,
                 onLookChange = viewModel::setLook,
+                background = viewModel.background,
+                onBackgroundChange = viewModel::chooseBackground,
                 onTestNotification = viewModel::sendTestNotification,
+                onRealTest = viewModel::sendRealTest,
+                phoneCheckGroup = { PhoneCheckGroup(viewModel.phoneProblems, viewModel.lastRing, onFixPhone) },
+                syncGroup = {
+                    SyncGroup(
+                        canSync = viewModel.canSync,
+                        hasAccountData = viewModel.hasAccountData,
+                        email = viewModel.email,
+                        status = viewModel.syncStatus,
+                        message = viewModel.signInMessage,
+                        isSigningIn = viewModel.isSigningIn,
+                        onSignIn = onSignIn,
+                        onTestSignIn = viewModel::onSignInResult,
+                        onSignOut = viewModel::signOut,
+                        onErase = viewModel::eraseAccountData,
+                    )
+                },
                 onBack = ::close,
             )
         }
@@ -200,6 +280,8 @@ private fun TabScreens(
     onOpenSettings: () -> Unit,
 ) {
     val savedTabs = rememberSaveableStateHolder()
+    // Large text would break these words in two, so they only grow a little
+    val labelSize = with(LocalDensity.current) { (12.dp * fontScale.coerceAtMost(1.15f)).toSp() }
     Scaffold(
         contentWindowInsets = WindowInsets(0), // each tab leaves its own space for the status bar
         bottomBar = {
@@ -209,7 +291,7 @@ private fun TabScreens(
                         selected = tab == option,
                         onClick = { onTabChange(option) },
                         icon = { Icon(painterResource(option.icon), contentDescription = null) },
-                        label = { Text(option.label) },
+                        label = { Text(option.label, fontSize = labelSize, maxLines = 1, softWrap = false) },
                     )
                 }
             }
@@ -223,6 +305,7 @@ private fun TabScreens(
                         semester = semester,
                         now = viewModel.now,
                         notificationsAllowed = viewModel.notificationsAllowed,
+                        onNameChange = viewModel::setUserName,
                         onAdd = { onOpenDeadline(0) },
                         onEdit = { deadline -> onOpenDeadline(deadline.id) },
                         onToggleDone = viewModel::toggleDone,

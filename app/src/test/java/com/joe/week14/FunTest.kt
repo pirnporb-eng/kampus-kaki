@@ -6,6 +6,7 @@ import com.joe.week14.data.DeadlineType
 import com.joe.week14.data.SubjectStyle
 import com.joe.week14.logic.Mood
 import com.joe.week14.logic.addMissingStyles
+import com.joe.week14.logic.styleWhileTyping
 import com.joe.week14.logic.deadlineJoke
 import com.joe.week14.logic.moodFor
 import com.joe.week14.logic.onTimeStreak
@@ -54,5 +55,15 @@ class FunTest {
     fun lateWorkGetsNoJoke() {
         assertEquals("", deadlineJoke(work(1, -1), now))
         assertTrue(deadlineJoke(work(1, 1), now).isNotEmpty())
+    }
+
+    @Test
+    fun picksTheIconFromTheCourseName() {
+        fun iconOf(course: String) = styleWhileTyping(AppData(), course)?.icon
+        assertEquals(1, iconOf("Calculus"))
+        assertEquals(2, iconOf("Chemistry"))
+        assertEquals(6, iconOf("English"))
+        assertEquals(3, iconOf("Information Systems")) // not a calculator because of the "MAT"
+        assertEquals(null, iconOf("  "))
     }
 }

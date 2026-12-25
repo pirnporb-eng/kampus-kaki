@@ -124,7 +124,7 @@ fun EditBusScreen(
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Remind me before this bus", Modifier.weight(1f))
+                Text("Remind me before this bus", Modifier.weight(1f).padding(end = 12.dp))
                 Switch(checked = remindMe, onCheckedChange = null)
             }
             Button(enabled = isReady, onClick = { save(); onDone() }, modifier = Modifier.fillMaxWidth()) {

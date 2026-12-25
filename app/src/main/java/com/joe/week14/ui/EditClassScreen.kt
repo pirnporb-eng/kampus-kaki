@@ -33,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.joe.week14.data.ClassSession
+import com.joe.week14.data.SubjectStyle
+import com.joe.week14.logic.subjectKey
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
@@ -45,7 +47,8 @@ fun EditClassScreen(
     existing: ClassSession?,
     today: DayOfWeek,
     courses: List<String>, // courses typed before, offered as quick choices
-    onSave: (ClassSession) -> Unit,
+    styleOf: (course: String) -> SubjectStyle?,
+    onSave: (ClassSession, SubjectStyle?) -> Unit,
     onDelete: (Int) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -56,6 +59,11 @@ fun EditClassScreen(
     var endsAt by rememberSaveable { mutableStateOf(existing?.endsAt ?: LocalTime.of(10, 0)) }
     var isAskingToDelete by rememberSaveable { mutableStateOf(false) }
     val timesAreWrong = endsAt <= startsAt
+
+    // The colour and icon picked here. They go back to "nothing picked" when another course is typed
+    var pickedColor by rememberSaveable(subjectKey(course)) { mutableStateOf<Int?>(null) }
+    var pickedIcon by rememberSaveable(subjectKey(course)) { mutableStateOf<Int?>(null) }
+    val style = styleOf(course)?.let { it.copy(color = pickedColor ?: it.color, icon = pickedIcon ?: it.icon) }
 
     Scaffold(
         topBar = {
@@ -86,6 +94,7 @@ fun EditClassScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SuggestField("Course", course, courses, { course = it })
+            StylePicker(style) { pickedColor = it.color; pickedIcon = it.icon }
             OutlinedTextField(
                 value = room,
                 onValueChange = { room = it },
@@ -110,7 +119,7 @@ fun EditClassScreen(
             Button(
                 enabled = course.isNotBlank() && !timesAreWrong,
                 onClick = {
-                    onSave(ClassSession(existing?.id ?: 0, course.trim(), day, startsAt, endsAt, room.trim()))
+                    onSave(ClassSession(existing?.id ?: 0, course.trim(), day, startsAt, endsAt, room.trim()), style)
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Save class") }
