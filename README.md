@@ -2,7 +2,7 @@
 
 Offline-first Android app for UTeM students. Tracks deadlines, finals, marks, classes and campus buses, and sends a reminder before each one.
 
-[Download](https://github.com/pirnporb-eng/kampus-kaki/releases/latest) · [Changelog](CHANGELOG.md)
+[Download](https://github.com/pirnporb-eng/kampus-kaki/tree/downloads) · [Changelog](CHANGELOG.md)
 
 <img src="docs/home-1.6.5.png" alt="Kampus Kaki home screen" width="700">
 

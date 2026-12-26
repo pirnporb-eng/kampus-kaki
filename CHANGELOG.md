@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Enable R8 for release builds
 - Move to a dedicated release signing key
 
+## [1.6.6] - 2026-12-26
+
+### Changed
+- Deadline reminders that fire together are grouped into one notification, with a line for each deadline
+- Deadline reminders between 10 PM and 7 AM fire at 10 PM instead
+- A check-in due at the same time is merged into the deadline notification
+- The real notification test in Settings shows the grouped version
+
+### Fixed
+- Work due at 11:59 PM or midnight sent its reminders around midnight
+
 ## [1.6.5] - 2026-12-25
 
 ### Changed
@@ -172,7 +183,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 The original source for 1.0–1.2 and 1.4–1.6.1 is no longer available.
 
-[Unreleased]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.5...main
+[Unreleased]: https://github.com/pirnporb-eng/kampus-kaki/compare/1a2b777...main
+[1.6.6]: https://github.com/pirnporb-eng/kampus-kaki/compare/bd233a5...1a2b777
 [1.6.5]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.4...v1.6.5
 [1.6.4]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.2...v1.6.3
