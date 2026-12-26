@@ -183,10 +183,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 The original source for 1.0–1.2 and 1.4–1.6.1 is no longer available.
 
-[Unreleased]: https://github.com/pirnporb-eng/kampus-kaki/compare/1a2b777...main
-[1.6.6]: https://github.com/pirnporb-eng/kampus-kaki/compare/bd233a5...1a2b777
-[1.6.5]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.4...v1.6.5
-[1.6.4]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.3...v1.6.4
-[1.6.3]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.2...v1.6.3
+[Unreleased]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.6...main
+[1.6.6]: https://github.com/pirnporb-eng/kampus-kaki/compare/bd233a5...v1.6.6
+[1.6.5]: https://github.com/pirnporb-eng/kampus-kaki/compare/c8d3ba3...bd233a5
+[1.6.4]: https://github.com/pirnporb-eng/kampus-kaki/compare/31c4b91...c8d3ba3
+[1.6.3]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.2...31c4b91
 [1.6.2]: https://github.com/pirnporb-eng/kampus-kaki/releases/tag/v1.6.2
 [1.3]: https://github.com/pirnporb-eng/kampus-kaki/releases/tag/v1.3
