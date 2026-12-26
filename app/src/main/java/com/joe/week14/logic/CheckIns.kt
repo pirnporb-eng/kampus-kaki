@@ -44,7 +44,7 @@ fun checkInMessage(data: AppData, now: LocalDateTime): String =
         .filter { it.isNotEmpty() }
         .joinToString(" ")
 
-private fun classSummary(data: AppData, now: LocalDateTime): String {
+fun classSummary(data: AppData, now: LocalDateTime): String {
     fun classesText(date: LocalDate) = classesOn(data, date)
         .filter { it.startsAt > now }
         .sortedBy { it.startsAt }
@@ -61,7 +61,7 @@ private fun classSummary(data: AppData, now: LocalDateTime): String {
     }
 }
 
-private fun lateSummary(data: AppData, now: LocalDateTime): String {
+fun lateSummary(data: AppData, now: LocalDateTime): String {
     if (data.reminders.overdue.isOn) return "" // late work has its own reminder, so don't say it five times a day
     val late = overdueWork(data, now)
     return when (late.size) {

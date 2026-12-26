@@ -94,7 +94,7 @@ class ReminderScheduler(private val context: Context) {
         val isFunny = data.reminders.isFunny
         val next = nextReminders(data, now)
 
-        next.deadline?.let { (deadline, ringsAt) -> notifications.showDeadline(deadline, ringsAt, isFunny) }
+        next.deadlines?.let { (deadlines, ringsAt) -> notifications.showDeadlines(deadlines, data, ringsAt, withCheckIn = false) }
         next.classes?.let { (upcoming, ringsAt) -> notifications.showClass(upcoming, ringsAt, isFunny) }
         next.bus?.let { (upcoming, ringsAt) -> notifications.showBus(upcoming, ringsAt, isFunny) }
         val checkIn = nextCheckIn(data, now)
@@ -110,8 +110,13 @@ class ReminderScheduler(private val context: Context) {
         val notifications = Notifications(context)
         notifications.createChannels()
 
-        for (deadline in deadlinesToRemind(data, after = lastChecked, until = now)) {
-            notifications.showDeadline(deadline, now, data.reminders.isFunny)
+        // A deadline reminder and a check-in at the same time become one notification
+        val deadlines = deadlinesToRemind(data, after = lastChecked, until = now)
+        val isCheckIn = isCheckInDue(data, after = lastChecked, until = now)
+        if (deadlines.isNotEmpty()) {
+            notifications.showDeadlines(deadlines, data, now, withCheckIn = isCheckIn)
+        } else if (isCheckIn) {
+            notifications.showCheckIn(data, now)
         }
         for (upcoming in classesToRemind(data, after = lastChecked, until = now)) {
             notifications.showClass(upcoming, now, data.reminders.isFunny)
@@ -122,9 +127,6 @@ class ReminderScheduler(private val context: Context) {
         val weekly = nextWeeklyReminder(data, after = lastChecked)
         if (weekly != null && weekly <= now) {
             notifications.showWeekly(data, now)
-        }
-        if (isCheckInDue(data, after = lastChecked, until = now)) {
-            notifications.showCheckIn(data, now)
         }
         if (isOverdueReminderDue(data, after = lastChecked, until = now)) {
             notifications.showOverdue(overdueWork(data, now), now)

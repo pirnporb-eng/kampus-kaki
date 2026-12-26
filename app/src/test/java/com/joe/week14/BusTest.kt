@@ -117,7 +117,7 @@ class BusTest {
         val next = nextReminders(data, monday.atTime(5, 0))
         assertEquals(monday.atTime(6, 45), next.bus!!.second)
         assertEquals("Satria", next.bus!!.first.bus.stop)
-        assertNull(next.deadline)
+        assertNull(next.deadlines)
         assertNull(next.classes)
     }
 }

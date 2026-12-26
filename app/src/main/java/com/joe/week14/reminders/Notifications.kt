@@ -11,19 +11,20 @@ import com.joe.week14.MainActivity
 import com.joe.week14.R
 import com.joe.week14.data.AppData
 import com.joe.week14.data.Deadline
-import com.joe.week14.data.isExam
 import com.joe.week14.logic.UpcomingClass
 import com.joe.week14.logic.UpcomingBus
 import com.joe.week14.logic.BusType
 import com.joe.week14.logic.busJoke
 import com.joe.week14.logic.busSentence
 import com.joe.week14.logic.busTypeOf
+import com.joe.week14.logic.checkInExtra
 import com.joe.week14.logic.checkInJoke
 import com.joe.week14.logic.checkInMessage
 import com.joe.week14.logic.checkInTitle
 import com.joe.week14.logic.classJoke
 import com.joe.week14.logic.deadlineJoke
-import com.joe.week14.logic.dueSentence
+import com.joe.week14.logic.deadlineMessage
+import com.joe.week14.logic.deadlineTitle
 import com.joe.week14.logic.overdueMessage
 import com.joe.week14.logic.overdueTitle
 import com.joe.week14.logic.routeName
@@ -107,14 +108,23 @@ class Notifications(private val context: Context, private val isTest: Boolean = 
 
     fun areAllowed(): Boolean = manager.areNotificationsEnabled()
 
-    fun showDeadline(deadline: Deadline, now: LocalDateTime, isFunny: Boolean) {
-        val courseText = if (deadline.course.isBlank()) "" else " (${deadline.course})"
-        show(
-            id = deadline.id,
-            channel = DEADLINE_CHANNEL,
-            title = "${deadline.type.label}: ${deadline.title}$courseText",
-            text = withJoke(dueSentence(now, deadline.dueAt, deadline.type.isExam), isFunny, deadlineJoke(deadline, now)),
-        )
+    /**
+     * One notification for all deadlines that ring together. [withCheckIn] adds what a check-in at the
+     * same time would say. An older reminder of the same deadline goes away.
+     */
+    fun showDeadlines(deadlines: List<Deadline>, data: AppData, now: LocalDateTime, withCheckIn: Boolean) {
+        val first = deadlines.minBy { it.dueAt }
+        for (deadline in deadlines - first) {
+            manager.cancel(tagOf(DEADLINE_CHANNEL), deadline.id)
+        }
+        val facts = deadlineMessage(deadlines, now)
+        val extra = if (withCheckIn) checkInExtra(data, now) else ""
+        val text = when {
+            deadlines.size > 1 -> listOf(facts, extra).filter { it.isNotEmpty() }.joinToString("\n")
+            extra.isNotEmpty() -> "$facts. $extra"
+            else -> withJoke(facts, data.reminders.isFunny, deadlineJoke(first, now))
+        }
+        show(id = first.id, channel = DEADLINE_CHANNEL, title = deadlineTitle(deadlines), text = text)
     }
 
     fun showWeekly(data: AppData, now: LocalDateTime) =
@@ -160,7 +170,9 @@ class Notifications(private val context: Context, private val isTest: Boolean = 
             .setCategory(Notification.CATEGORY_REMINDER) // "Do Not Disturb" can let reminders through
             .setSubText(if (isTest) "Test" else null)
             .build()
-        // A deadline, a class and a bus can have the same id, so the tag keeps them apart
-        manager.notify(if (isTest) "$channel test" else channel, id, notification)
+        manager.notify(tagOf(channel), id, notification)
     }
+
+    /** A deadline, a class and a bus can have the same id, so the tag keeps them apart. */
+    private fun tagOf(channel: String): String = if (isTest) "$channel test" else channel
 }

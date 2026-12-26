@@ -20,7 +20,7 @@ fun reminderTimes(deadline: Deadline, data: AppData): List<LocalDateTime> {
     if (!deadline.isOpen) return emptyList()
     val hoursBefore = data.reminders.leadTimes.map { it.hours }.toMutableSet()
     if (deadline.type.isFinal) hoursBefore += extraFinalHours
-    return hoursBefore.map { hours -> deadline.dueAt.minusHours(hours) }
+    return hoursBefore.map { hours -> outsideTheNight(deadline.dueAt.minusHours(hours)) }.distinct()
 }
 
 /** The deadlines that had a reminder after [after], up to and including [until]. */
@@ -137,25 +137,24 @@ fun nextWakeUp(data: AppData, after: LocalDateTime): LocalDateTime? {
 
 /** The student's own next reminder of each kind, for the real test in Settings. Null when there is none. */
 data class NextReminders(
-    val deadline: Pair<Deadline, LocalDateTime>?, // the deadline, and when its reminder will ring
+    val deadlines: Pair<List<Deadline>, LocalDateTime>?, // the deadlines that ring together, and when
     val classes: Pair<UpcomingClass, LocalDateTime>?,
     val bus: Pair<UpcomingBus, LocalDateTime>?,
 ) {
-    val isEmpty: Boolean get() = deadline == null && classes == null && bus == null
+    val isEmpty: Boolean get() = deadlines == null && classes == null && bus == null
 }
 
 fun nextReminders(data: AppData, now: LocalDateTime): NextReminders {
-    val deadline = data.deadlines
-        .flatMap { deadline -> reminderTimes(deadline, data).map { deadline to it } }
-        .filter { (_, ringsAt) -> ringsAt > now }
-        .minByOrNull { (_, ringsAt) -> ringsAt }
+    val deadlines = data.deadlines.flatMap { reminderTimes(it, data) }.filter { it > now }.minOrNull()?.let { ringsAt ->
+        deadlinesToRemind(data, ringsAt.minusSeconds(1), ringsAt) to ringsAt
+    }
     val session = nextClassReminder(data, now)?.let { ringsAt ->
         classesToRemind(data, ringsAt.minusSeconds(1), ringsAt).firstOrNull()?.to(ringsAt)
     }
     val bus = nextBusReminder(data, now)?.let { ringsAt ->
         busesToRemind(data, ringsAt.minusSeconds(1), ringsAt).firstOrNull()?.to(ringsAt)
     }
-    return NextReminders(deadline, session, bus)
+    return NextReminders(deadlines, session, bus)
 }
 
 /** True from the weekly reminder until the student says the schedule is up to date. */

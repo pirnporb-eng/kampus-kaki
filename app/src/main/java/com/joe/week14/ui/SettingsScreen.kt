@@ -113,7 +113,7 @@ fun SettingsScreen(
                     CheckRow(leadTime.label, isOn) { onRemindersChange(reminders.copy(leadTimes = changed)) }
                 }
                 Text(
-                    "Finals also get a reminder 2 weeks and 1 week before.",
+                    "Finals also get a reminder 2 weeks and 1 week before. Between 10 PM and 7 AM, reminders come at 10 PM instead.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

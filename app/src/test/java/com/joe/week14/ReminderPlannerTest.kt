@@ -29,19 +29,19 @@ class ReminderPlannerTest {
     private val data = AppData(reminders = noCheckIns, semester = Semester(LocalDate.of(2027, 1, 4)), deadlines = listOf(lab))
 
     @Test
-    fun wakesUpThreeDaysBeforeThenOneDayThenThreeHours() {
+    fun wakesUpThreeDaysBeforeThenOneDayThenThreeHoursButNotAtNight() {
         val monday = LocalDateTime.of(2027, 1, 11, 9, 0)
         val first = nextWakeUp(data, monday)!!
         val second = nextWakeUp(data, first)!!
         val third = nextWakeUp(data, second)!!
-        assertEquals(dueAt.minusDays(3), first)
-        assertEquals(dueAt.minusDays(1), second)
+        assertEquals(LocalDateTime.of(2027, 1, 12, 22, 0), first)
+        assertEquals(LocalDateTime.of(2027, 1, 14, 22, 0), second)
         assertEquals(dueAt.minusHours(3), third)
     }
 
     @Test
     fun remindsAtTheAlarmTimeAndOnlyOnce() {
-        val alarm = dueAt.minusDays(1)
+        val alarm = dueAt.minusHours(3)
         assertEquals(listOf(lab), deadlinesToRemind(data, alarm.minusHours(1), alarm))
         assertTrue(deadlinesToRemind(data, alarm, alarm.plusHours(1)).isEmpty())
     }
@@ -55,7 +55,7 @@ class ReminderPlannerTest {
     @Test
     fun finalPapersAlsoGetTwoWeeksNotice() {
         val paper = lab.copy(type = DeadlineType.FINAL_PAPER)
-        val twoWeeksBefore = dueAt.minusDays(14)
+        val twoWeeksBefore = dueAt.minusDays(14).withHour(22).withMinute(0)
         assertEquals(
             listOf(paper),
             deadlinesToRemind(data.copy(deadlines = listOf(paper)), twoWeeksBefore.minusMinutes(1), twoWeeksBefore),
