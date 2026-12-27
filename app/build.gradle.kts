@@ -17,8 +17,8 @@ android {
         applicationId = "com.joe.week14"
         minSdk = 34      // Android 14 is the oldest version the app runs on
         targetSdk = 34
-        versionCode = 14
-        versionName = "1.6.7"
+        versionCode = 15
+        versionName = "1.6.8"
     }
 
     buildTypes {
