@@ -76,6 +76,7 @@ import com.joe.week14.logic.overdueWork
 import com.joe.week14.logic.positionOn
 import com.joe.week14.logic.styleFor
 import com.joe.week14.logic.timeText
+import com.joe.week14.update.Updater
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 
@@ -85,6 +86,7 @@ fun HomeScreen(
     semester: Semester,
     now: LocalDateTime,
     notificationsAllowed: Boolean,
+    updater: Updater,
     onNameChange: (String) -> Unit,
     onAdd: () -> Unit,
     onEdit: (Deadline) -> Unit,
@@ -169,6 +171,9 @@ fun HomeScreen(
                             onClick = onTurnOnNotifications,
                         )
                     }
+                }
+                item {
+                    SmoothAppear(visible = updater.isOnHomeScreen) { UpdateCard(updater) }
                 }
                 item {
                     SmoothAppear(visible = isScheduleCheckDue(data, now)) {

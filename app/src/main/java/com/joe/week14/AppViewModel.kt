@@ -39,6 +39,7 @@ import com.joe.week14.sync.InternetCheck
 import com.joe.week14.sync.LastSyncFile
 import com.joe.week14.sync.SyncManager
 import com.joe.week14.sync.SyncStatus
+import com.joe.week14.update.Updater
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -94,6 +95,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var lastRing by mutableStateOf<String?>(null)
         private set
 
+    val updater = Updater(application, viewModelScope)
+
     init {
         notifications.createChannels()
         scheduler.catchUp(data)
@@ -107,10 +110,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         scheduler.catchUp(data)
         checkPhone()
         sync.restart()
+        updater.onAppOpened()
     }
 
     /** Called when the student leaves the app. The reminders do not need the internet. */
-    fun onAppLeft() = sync.pause()
+    fun onAppLeft() {
+        sync.pause()
+        updater.onAppLeft()
+    }
 
     fun checkPhone() {
         phoneProblems = findPhoneProblems(getApplication())

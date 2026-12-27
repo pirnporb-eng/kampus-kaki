@@ -73,6 +73,7 @@ fun SettingsScreen(
     onRealTest: () -> Unit,
     syncGroup: @Composable () -> Unit,
     phoneCheckGroup: @Composable () -> Unit,
+    updateGroup: @Composable () -> Unit,
     onBack: () -> Unit,
 ) {
     val reminders = data.reminders
@@ -205,6 +206,8 @@ fun SettingsScreen(
             SettingsGroup("Test notifications") {
                 TestButtons(onTestNotification, onRealTest)
             }
+
+            SettingsGroup("App version") { updateGroup() }
         }
     }
 }

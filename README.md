@@ -14,6 +14,7 @@ Offline-first Android app for UTeM students. Tracks deadlines, finals, marks, cl
 - Overdue list with submit, reschedule and missed actions
 - Daily check-ins and a weekly schedule reminder
 - Optional sync across devices with Google sign-in
+- In-app updates from GitHub releases
 - Light and dark themes, three colour schemes
 
 Requires Android 14 (API 34) or newer.
@@ -52,6 +53,7 @@ app/src/main/java/com/joe/week14
 ├── logic       weeks, marks, buses, overdue rules, merging (no Android dependencies)
 ├── reminders   alarms, notifications, phone settings check
 ├── sync        sign-in, Firestore, sync manager
+├── update      update check, download and install
 └── ui          Compose screens and theme
 ```
 
@@ -60,6 +62,8 @@ app/src/main/java/com/joe/week14
 **Reminders.** Only the next alarm is ever scheduled. When it fires, `ReminderScheduler` shows everything that is due and schedules the one after it. Alarms are restored after a reboot or an app update.
 
 **Sync.** The device always holds the full data set. Changes are written locally first, then merged with Firestore using a three-way merge against the last synced copy (`logic/Merge.kt`).
+
+**Updates.** `Updater` checks the latest GitHub release once a day. The APK must match the SHA-256 digest from GitHub, the package name and the signing key, and have a higher version code, before it goes to `PackageInstaller`. The release asset has to be named `KampusKaki-<version>.apk`.
 
 **Data format.** New saved fields must be optional when reading old files. Bump `DATA_FORMAT` in `sync/OnlineCopy.kt` when adding one, so older versions stop syncing instead of dropping it.
 

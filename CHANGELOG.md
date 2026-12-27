@@ -8,6 +8,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Enable R8 for release builds
 - Move to a dedicated release signing key
 
+## [1.6.7] - 2026-12-27
+
+### Added
+- In-app updates from GitHub releases, with download progress, cancel and retry
+- App version and a Check for updates button in Settings
+- Unit tests for version comparison and release parsing
+
+### Security
+- Updates are checked against the SHA-256 digest, package name, version code and signing key before they are installed
+
+### Compatibility
+- 1.6.6 and older have no updater. Install this version manually once.
+
 ## [1.6.6] - 2026-12-26
 
 ### Changed
@@ -183,7 +196,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 The original source for 1.0–1.2 and 1.4–1.6.1 is no longer available.
 
-[Unreleased]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.6...main
+[Unreleased]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.7...main
+[1.6.7]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.6...v1.6.7
 [1.6.6]: https://github.com/pirnporb-eng/kampus-kaki/compare/bd233a5...v1.6.6
 [1.6.5]: https://github.com/pirnporb-eng/kampus-kaki/compare/c8d3ba3...bd233a5
 [1.6.4]: https://github.com/pirnporb-eng/kampus-kaki/compare/31c4b91...c8d3ba3

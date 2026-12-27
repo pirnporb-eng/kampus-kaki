@@ -247,6 +247,7 @@ private fun MainScreens(
                 onBackgroundChange = viewModel::chooseBackground,
                 onTestNotification = viewModel::sendTestNotification,
                 onRealTest = viewModel::sendRealTest,
+                updateGroup = { UpdateGroup(viewModel.updater) },
                 phoneCheckGroup = { PhoneCheckGroup(viewModel.phoneProblems, viewModel.lastRing, onFixPhone) },
                 syncGroup = {
                     SyncGroup(
@@ -310,6 +311,7 @@ private fun TabScreens(
                         semester = semester,
                         now = viewModel.now,
                         notificationsAllowed = viewModel.notificationsAllowed,
+                        updater = viewModel.updater,
                         onNameChange = viewModel::setUserName,
                         onAdd = { onOpenDeadline(0) },
                         onEdit = { deadline -> onOpenDeadline(deadline.id) },

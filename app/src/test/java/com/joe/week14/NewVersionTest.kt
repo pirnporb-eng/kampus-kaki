@@ -1,0 +1,64 @@
+package com.joe.week14
+
+import com.joe.week14.logic.RELEASE_FILES
+import com.joe.week14.logic.isNewer
+import com.joe.week14.logic.newVersionIn
+import com.joe.week14.logic.sizeText
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class NewVersionTest {
+    private fun release(
+        tag: String = "v1.7.0",
+        notes: String = "### Changed\\r\\n- Faster start\\r\\n- Smaller app",
+        file: String = "KampusKaki-1.7.0.apk",
+        address: String = "${RELEASE_FILES}v1.7.0/KampusKaki-1.7.0.apk",
+    ) = """{"tag_name":"$tag","body":"$notes","assets":[{"name":"notes.txt"},
+        {"name":"$file","size":10247815,"digest":"sha256:ab12","browser_download_url":"$address"}]}"""
+
+    @Test
+    fun comparesNumberByNumber() {
+        assertTrue(isNewer("1.6.10", "1.6.9"))
+        assertTrue(isNewer("1.7", "1.6.9"))
+        assertTrue(isNewer("2.0", "1.9.9"))
+        assertFalse(isNewer("1.6.7", "1.6.7"))
+        assertFalse(isNewer("1.7", "1.7.0"))
+        assertFalse(isNewer("1.6.6", "1.6.7"))
+        assertFalse(isNewer("beta", "1.6.7"))
+    }
+
+    @Test
+    fun readsTheNewestRelease() {
+        val version = newVersionIn(release(), installed = "1.6.7")!!
+        assertEquals("1.7.0", version.name)
+        assertEquals("Faster start", version.summary)
+        assertEquals("ab12", version.sha256)
+        assertEquals("10 MB", sizeText(version.size))
+    }
+
+    @Test
+    fun ignoresTheVersionThatIsInstalled() = assertNull(newVersionIn(release(), installed = "1.7.0"))
+
+    @Test
+    fun ignoresAReleaseWithoutTheAppFile() = assertNull(newVersionIn(release(file = "other.apk"), installed = "1.6.7"))
+
+    @Test
+    fun ignoresAFileFromAnotherPlace() {
+        assertNull(newVersionIn(release(address = "https://example.com/KampusKaki-1.7.0.apk"), installed = "1.6.7"))
+    }
+
+    @Test
+    fun ignoresAnAnswerThatIsNotARelease() {
+        assertNull(newVersionIn("<html>Sign in to this Wi-Fi</html>", installed = "1.6.7"))
+        assertNull(newVersionIn("""{"message":"Not Found"}""", installed = "1.6.7"))
+    }
+
+    @Test
+    fun aLongSummaryIsCut() {
+        val summary = newVersionIn(release(notes = "word ".repeat(60)), installed = "1.6.7")!!.summary
+        assertTrue(summary.length <= 143 && summary.endsWith("..."))
+    }
+}
