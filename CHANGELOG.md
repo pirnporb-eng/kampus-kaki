@@ -8,10 +8,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Enable R8 for release builds
 - Move to a dedicated release signing key
 
-## [1.6.9] - 2026-12-27
-
-Test release for the What's new list on the update card. No code changes since 1.6.8.
-
 ## [1.6.8] - 2026-12-27
 
 ### Added
@@ -215,8 +211,7 @@ The 1.6.7 APK was rebuilt with these changes, without the What's new list.
 
 The original source for 1.0–1.2 and 1.4–1.6.1 is no longer available.
 
-[Unreleased]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.9...main
-[1.6.9]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.8...v1.6.9
+[Unreleased]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.8...main
 [1.6.8]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.7...v1.6.8
 [1.6.7]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.6...v1.6.7
 [1.6.6]: https://github.com/pirnporb-eng/kampus-kaki/compare/bd233a5...v1.6.6
