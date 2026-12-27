@@ -42,10 +42,10 @@ class Updater(
         private set
     var isChecking by mutableStateOf(false)
         private set
-    private var hiddenVersion by mutableStateOf(check.hiddenVersion)
+    private var isHidden by mutableStateOf(false)
 
-    /** After "Later", the update only shows in Settings, until there is an even newer one. */
-    val isOnHomeScreen: Boolean get() = newVersion != null && newVersion?.name != hiddenVersion
+    /** After "Later", the update only shows in Settings, until the app is opened again. */
+    val isOnHomeScreen: Boolean get() = newVersion != null && !isHidden
 
     /** The first time, Android asks the student to allow installs from this app. */
     fun needsPermission(): Boolean = !installer.isAllowed()
@@ -70,6 +70,7 @@ class Updater(
 
     fun onAppLeft() {
         isAppOpen.value = false
+        isHidden = false
     }
 
     /** The button in Settings. */
@@ -94,8 +95,7 @@ class Updater(
     }
 
     fun hide() {
-        check.hiddenVersion = newVersion?.name
-        hiddenVersion = newVersion?.name
+        isHidden = true
     }
 
     fun update() {

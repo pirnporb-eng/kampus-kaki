@@ -21,11 +21,6 @@ class UpdateCheck(
 
     val installedVersion: String = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
 
-    /** The version that the student does not want to see on the home screen now. */
-    var hiddenVersion: String?
-        get() = preferences.getString("hidden", null)
-        set(name) = preferences.edit().putString("hidden", name).apply()
-
     /**
      * Null when this is the newest version. Throws an IOException when GitHub cannot be reached.
      *

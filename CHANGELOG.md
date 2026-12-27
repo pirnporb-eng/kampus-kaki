@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - Update check runs every time the app opens instead of once a day
 - File size and digest are read again right before a download, so a replaced release file still installs
+- Later hides the update card until the app is opened again, not until the next version
 
 ### Fixed
 - The update card did not show for a new release until the next day, unless Check for updates was used
