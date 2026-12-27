@@ -124,7 +124,10 @@ class Updater(
     }
 
     /** Gives a message when it did not work, or null when the student said no. */
-    private suspend fun downloadAndInstall(version: NewVersion): String? {
+    private suspend fun downloadAndInstall(found: NewVersion): String? {
+        // The file on GitHub can be replaced after the card was shown, so ask for its size and fingerprint again
+        val version = check.findDetails() ?: return "This update is not on GitHub any more."
+        if (version != found) newVersion = version
         installer.download(version) { progress = it }
         if (!installer.isRealUpdate()) return "This file is not a real Kampus Kaki update, so it was not installed."
         step = UpdateStep.INSTALLING

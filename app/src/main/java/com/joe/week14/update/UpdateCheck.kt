@@ -39,12 +39,15 @@ class UpdateCheck(
         when {
             !isNewer(newest, installedVersion) -> null
             found?.name == newest -> found
-            else -> {
-                val details = askDetails()
-                preferences.edit().putString("lastAnswer", details).apply()
-                newVersionIn(details, installedVersion)
-            }
+            else -> findDetails()
         }
+    }
+
+    /** The newest version with its file, and remembers it. Null when it is not newer than this app. */
+    suspend fun findDetails(): NewVersion? = withContext(Dispatchers.IO) {
+        val details = askDetails()
+        preferences.edit().putString("lastAnswer", details).apply()
+        newVersionIn(details, installedVersion)
     }
 
     /** What the last check found, so the card is still there when the app opens again. */

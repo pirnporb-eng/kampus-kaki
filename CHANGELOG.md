@@ -8,18 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Enable R8 for release builds
 - Move to a dedicated release signing key
 
-## [1.6.9] - 2026-12-27
+## [1.6.8] - 2026-12-27
 
 ### Changed
 - Update check runs every time the app opens instead of once a day
+- File size and digest are read again right before a download, so a replaced release file still installs
 
 ### Fixed
 - The update card did not show for a new release until the next day, unless Check for updates was used
 
-## [1.6.8] - 2026-12-27
-
-### Changed
-- Version bump to verify in-app updates from 1.6.7. No other changes.
+The 1.6.7 APK was rebuilt with these changes.
 
 ## [1.6.7] - 2026-12-27
 
@@ -209,8 +207,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 The original source for 1.0–1.2 and 1.4–1.6.1 is no longer available.
 
-[Unreleased]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.9...main
-[1.6.9]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.8...v1.6.9
+[Unreleased]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.8...main
 [1.6.8]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.7...v1.6.8
 [1.6.7]: https://github.com/pirnporb-eng/kampus-kaki/compare/v1.6.6...v1.6.7
 [1.6.6]: https://github.com/pirnporb-eng/kampus-kaki/compare/bd233a5...v1.6.6
