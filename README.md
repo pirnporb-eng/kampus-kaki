@@ -63,7 +63,7 @@ app/src/main/java/com/joe/week14
 
 **Sync.** The device always holds the full data set. Changes are written locally first, then merged with Firestore using a three-way merge against the last synced copy (`logic/Merge.kt`).
 
-**Updates.** `Updater` checks the latest GitHub release once a day. The APK must match the SHA-256 digest from GitHub, the package name and the signing key, and have a higher version code, before it goes to `PackageInstaller`. The release asset has to be named `KampusKaki-<version>.apk`.
+**Updates.** `Updater` checks the latest GitHub release each time the app opens. The APK must match the SHA-256 digest from GitHub, the package name and the signing key, and have a higher version code, before it goes to `PackageInstaller`. The release asset has to be named `KampusKaki-<version>.apk`.
 
 **Data format.** New saved fields must be optional when reading old files. Bump `DATA_FORMAT` in `sync/OnlineCopy.kt` when adding one, so older versions stop syncing instead of dropping it.
 

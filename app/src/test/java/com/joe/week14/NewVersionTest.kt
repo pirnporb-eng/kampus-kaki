@@ -4,6 +4,7 @@ import com.joe.week14.logic.RELEASE_FILES
 import com.joe.week14.logic.isNewer
 import com.joe.week14.logic.newVersionIn
 import com.joe.week14.logic.sizeText
+import com.joe.week14.logic.versionInAddress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -28,6 +29,14 @@ class NewVersionTest {
         assertFalse(isNewer("1.7", "1.7.0"))
         assertFalse(isNewer("1.6.6", "1.6.7"))
         assertFalse(isNewer("beta", "1.6.7"))
+    }
+
+    @Test
+    fun readsTheNumberFromTheAddress() {
+        assertEquals("1.6.9", versionInAddress("https://github.com/pirnporb-eng/kampus-kaki/releases/tag/v1.6.9"))
+        assertNull(versionInAddress("https://github.com/pirnporb-eng/kampus-kaki/releases")) // no release yet
+        assertNull(versionInAddress("https://wifi.example.com/login"))
+        assertNull(versionInAddress(""))
     }
 
     @Test

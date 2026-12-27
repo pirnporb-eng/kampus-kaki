@@ -34,6 +34,10 @@ fun newVersionIn(releaseJson: String, installed: String): NewVersion? = try {
     null // not the answer we expected
 }
 
+/** GitHub's "latest" page sends you on to ".../releases/tag/v1.6.9". This takes the 1.6.9 out of that address. */
+fun versionInAddress(address: String): String? =
+    address.substringAfter("/releases/tag/v", "").takeIf { numbersOf(it) != null }
+
 /** Compares number by number, because 1.6.10 is newer than 1.6.9. */
 fun isNewer(version: String, installed: String): Boolean {
     val new = numbersOf(version) ?: return false

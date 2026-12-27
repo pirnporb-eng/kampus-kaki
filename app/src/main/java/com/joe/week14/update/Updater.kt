@@ -63,7 +63,7 @@ class Updater(
         if (isWaitingForPermission) {
             isWaitingForPermission = false
             if (installer.isAllowed()) update() else message = "To update, Kampus Kaki must be allowed to install apps."
-        } else if (canUpdate && step == UpdateStep.WAITING && check.isDue()) {
+        } else if (canUpdate && step == UpdateStep.WAITING) {
             look(isAsked = false)
         }
     }
@@ -80,13 +80,13 @@ class Updater(
     private fun look(isAsked: Boolean) {
         if (isChecking) return
         isChecking = true
-        message = null
+        if (isAsked) message = null
         scope.launch {
             try {
                 newVersion = check.findNewVersion()
                 if (isAsked && newVersion == null) message = "You have the newest version."
             } catch (error: IOException) {
-                // Nobody asked for the daily check, so it stays quiet and tries again next time
+                // Nobody asked for the check when the app opens, so it stays quiet and tries again next time
                 if (isAsked) message = "Could not check. Look at your internet, then try again."
             }
             isChecking = false
