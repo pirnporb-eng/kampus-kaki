@@ -56,7 +56,7 @@ private fun UpdateDetails(updater: Updater, version: NewVersion, onLater: (() ->
     Text("Version ${version.name} is ready", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     when (updater.step) {
         UpdateStep.WAITING -> {
-            if (version.summary.isNotEmpty()) Text(version.summary)
+            WhatsNew(version.whatsNew)
             if (updater.needsPermission()) {
                 Text("The first time, Android asks you to allow installs from Kampus Kaki.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -75,6 +75,21 @@ private fun UpdateDetails(updater: Updater, version: NewVersion, onLater: (() ->
             Text("Installing. The app closes when it is done. Open it again after that.")
             LinearProgressIndicator(Modifier.fillMaxWidth())
             TextButton(onClick = updater::cancel) { Text("Cancel") }
+        }
+    }
+}
+
+/** The changes of the new version, with a dot before each one. */
+@Composable
+private fun WhatsNew(changes: List<String>) {
+    if (changes.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("What's new", fontWeight = FontWeight.Bold)
+        for (change in changes) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("•")
+                Text(change)
+            }
         }
     }
 }

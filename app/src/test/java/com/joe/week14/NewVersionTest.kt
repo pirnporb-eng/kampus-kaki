@@ -43,7 +43,7 @@ class NewVersionTest {
     fun readsTheNewestRelease() {
         val version = newVersionIn(release(), installed = "1.6.7")!!
         assertEquals("1.7.0", version.name)
-        assertEquals("Faster start", version.summary)
+        assertEquals(listOf("Faster start", "Smaller app"), version.whatsNew)
         assertEquals("ab12", version.sha256)
         assertEquals("10 MB", sizeText(version.size))
     }
@@ -66,8 +66,17 @@ class NewVersionTest {
     }
 
     @Test
-    fun aLongSummaryIsCut() {
-        val summary = newVersionIn(release(notes = "word ".repeat(60)), installed = "1.6.7")!!.summary
-        assertTrue(summary.length <= 143 && summary.endsWith("..."))
+    fun aLongListIsCut() {
+        val notes = (1..6).joinToString("\\n") { "- Change $it" }
+        val changes = newVersionIn(release(notes = notes), installed = "1.6.7")!!.whatsNew
+        assertEquals(listOf("Change 1", "Change 2", "Change 3", "Change 4", "and 2 more"), changes)
+    }
+
+    @Test
+    fun withoutPointsTheFirstLineIsShown() {
+        val changes = newVersionIn(release(notes = "### Fixed\\n\\n" + "word ".repeat(60) + "\\nMore text"), installed = "1.6.7")!!.whatsNew
+        assertEquals(1, changes.size)
+        assertTrue(changes.first().length <= 103 && changes.first().endsWith("..."))
+        assertTrue(newVersionIn(release(notes = ""), installed = "1.6.7")!!.whatsNew.isEmpty())
     }
 }

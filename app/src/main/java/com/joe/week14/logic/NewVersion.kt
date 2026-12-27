@@ -8,10 +8,12 @@ import org.json.JSONObject
 /** Only files from the app's own releases may be downloaded. */
 const val RELEASE_FILES = "https://github.com/pirnporb-eng/kampus-kaki/releases/download/"
 
-private const val SUMMARY_LENGTH = 140 // more does not fit nicely on the card
+// More does not fit nicely on the card
+private const val LINE_LENGTH = 100
+private const val MOST_LINES = 4
 
-/** A release that is newer than the installed app. [sha256] is the fingerprint of the file, to see if it arrived whole. */
-data class NewVersion(val name: String, val summary: String, val address: String, val size: Long, val sha256: String)
+/** A release that is newer than the installed app. [whatsNew] has a line for each change. [sha256] is the fingerprint of the file, to see if it arrived whole. */
+data class NewVersion(val name: String, val whatsNew: List<String>, val address: String, val size: Long, val sha256: String)
 
 /** Null when the installed app is already the newest, or when the release has no app file that can be used. */
 fun newVersionIn(releaseJson: String, installed: String): NewVersion? = try {
@@ -24,7 +26,7 @@ fun newVersionIn(releaseJson: String, installed: String): NewVersion? = try {
     } else {
         NewVersion(
             name = name,
-            summary = summaryOf(release.optString("body")),
+            whatsNew = whatsNewIn(release.optString("body")),
             address = file.getString("browser_download_url"),
             size = file.getLong("size"),
             sha256 = file.getString("digest").removePrefix("sha256:"),
@@ -55,10 +57,16 @@ private fun numbersOf(version: String): List<Int>? {
     return if (null in numbers) null else numbers.filterNotNull()
 }
 
-/** The first line of the release notes that is not a heading. */
-private fun summaryOf(notes: String): String {
-    val line = notes.lines().map { it.trim() }.firstOrNull { it.isNotEmpty() && !it.startsWith("#") }.orEmpty().removePrefix("- ")
-    return if (line.length <= SUMMARY_LENGTH) line else line.take(SUMMARY_LENGTH).trimEnd() + "..."
+/** The points of the release notes, or their first line when there are no points. */
+private fun whatsNewIn(notes: String): List<String> {
+    val lines = notes.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+    val points = lines.filter { it.startsWith("- ") }.map { it.removePrefix("- ") }
+    val more = points.size - MOST_LINES
+    return when {
+        points.isEmpty() -> lines.take(1)
+        more > 0 -> points.take(MOST_LINES) + "and $more more"
+        else -> points
+    }.map { if (it.length <= LINE_LENGTH) it else it.take(LINE_LENGTH).trimEnd() + "..." }
 }
 
 /** 10247815 becomes "10 MB". */

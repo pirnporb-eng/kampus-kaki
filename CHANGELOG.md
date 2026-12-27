@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.6.8] - 2026-12-27
 
+### Added
+- What's new list on the update card, taken from the release notes (up to four points)
+
 ### Changed
 - Update check runs every time the app opens instead of once a day
 - File size and digest are read again right before a download, so a replaced release file still installs
@@ -18,7 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - The update card did not show for a new release until the next day, unless Check for updates was used
 
-The 1.6.7 APK was rebuilt with these changes.
+The 1.6.7 APK was rebuilt with these changes, without the What's new list.
 
 ## [1.6.7] - 2026-12-27
 
